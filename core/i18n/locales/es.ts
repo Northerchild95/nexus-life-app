@@ -213,6 +213,7 @@ export const es = {
     create: 'Crear',
     update: 'Actualizar',
     empty: 'Aún no hay tareas. ¡Crea tu primera tarea!',
+    emptyHint: 'No tienes tareas pendientes. Toca "Crear tarea" para empezar a organizar tu día.',
     completed: 'Completada',
     pending: 'Pendiente',
     inProgress: 'En progreso',

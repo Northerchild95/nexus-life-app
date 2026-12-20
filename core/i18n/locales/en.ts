@@ -211,6 +211,7 @@ export const en = {
     create: 'Create',
     update: 'Update',
     empty: 'No tasks yet. Create your first task!',
+    emptyHint: 'You have no pending tasks. Tap "Create task" to start organizing your day.',
     completed: 'Completed',
     pending: 'Pending',
     inProgress: 'In Progress',
