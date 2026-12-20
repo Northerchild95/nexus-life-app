@@ -45,7 +45,7 @@ export function ExpenseCharts({ expenses }: Props) {
     name: category,
     amount,
     color: CHART_COLORS[index % CHART_COLORS.length],
-    legendFontColor: isDark ? '#9ca3af' : '#374151',
+    legendFontColor: isDark ? '#94a3b8' : '#5c6c86',
     legendFontSize: 12,
   }));
 

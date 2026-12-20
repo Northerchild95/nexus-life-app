@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
+import { palette } from '@/core/theme/palette';
+import { useResolvedColorScheme } from '@/core/theme/useThemeSync';
+
 type Props = {
   label: string;
   value: string;
@@ -29,41 +32,60 @@ export function Input({
   onRightActionPress,
 }: Props) {
   const [isFocused, setIsFocused] = useState(false);
+  const isDark = useResolvedColorScheme() === 'dark';
 
   return (
     <View className="gap-2">
-      <Text className={isFocused ? 'text-sm font-medium text-brand-700 dark:text-brand-400' : 'text-sm font-medium text-slate-700 dark:text-slate-300'}>
+      <Text
+        className={
+          isFocused
+            ? 'text-[13px] font-semibold text-brand-700 dark:text-brand-300'
+            : 'text-[13px] font-semibold text-muted dark:text-dark-muted'
+        }>
         {label}
       </Text>
+
       <View
         className={[
-          'min-h-14 flex-row items-center rounded-[20px] border px-4',
+          'min-h-[52px] flex-row items-center rounded-xl border px-4',
           error
-            ? 'border-danger bg-white dark:bg-dark-surface'
+            ? 'border-danger bg-card dark:border-danger-dark dark:bg-dark-card'
             : isFocused
-              ? 'border-brand-500 bg-brand-50 dark:border-brand-400 dark:bg-brand-900/20'
-              : 'border-border bg-white dark:border-dark-border dark:bg-dark-surface',
+              ? 'border-brand-500 bg-card dark:border-brand-400 dark:bg-dark-card'
+              : 'border-border bg-card dark:border-dark-border dark:bg-dark-card',
         ].join(' ')}>
         <TextInput
-          className="flex-1 py-4 pr-3 text-base text-ink dark:text-dark-ink"
+          className="flex-1 text-base text-ink dark:text-dark-ink"
           onChangeText={onChangeText}
           onBlur={() => setIsFocused(false)}
           onFocus={() => setIsFocused(true)}
           placeholder={placeholder}
-          placeholderTextColor="#94a3b8"
+          placeholderTextColor={isDark ? palette.dark.muted : '#94a3b8'}
           secureTextEntry={secureTextEntry}
           keyboardType={keyboardType}
           testID={testID}
           value={value}
         />
+
         {rightActionLabel && onRightActionPress ? (
-          <Pressable className="rounded-full px-2 py-1" onPress={onRightActionPress}>
-            <Text className="text-sm font-semibold text-brand-700 dark:text-brand-400">{rightActionLabel}</Text>
+          <Pressable
+            accessibilityRole="button"
+            className="rounded-lg px-2 py-1.5 active:opacity-70"
+            onPress={onRightActionPress}
+            hitSlop={8}>
+            <Text className="text-[13px] font-semibold text-brand-700 dark:text-brand-300">
+              {rightActionLabel}
+            </Text>
           </Pressable>
         ) : null}
       </View>
-      {error ? <Text className="text-sm text-danger">{error}</Text> : null}
-      {!error && helperText ? <Text className="text-sm text-muted dark:text-dark-muted">{helperText}</Text> : null}
+
+      {error ? (
+        <Text className="text-[13px] font-medium text-danger dark:text-danger-dark">{error}</Text>
+      ) : null}
+      {!error && helperText ? (
+        <Text className="text-[13px] font-normal text-muted dark:text-dark-muted">{helperText}</Text>
+      ) : null}
     </View>
   );
 }

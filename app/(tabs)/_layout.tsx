@@ -17,8 +17,8 @@ export default function TabLayout() {
         tabBarActiveTintColor: Colors[theme].tint,
         tabBarInactiveTintColor: Colors[theme].tabIconDefault,
         tabBarStyle: {
-          backgroundColor: colorScheme === 'dark' ? '#1a1d21' : '#fff',
-          borderTopColor: colorScheme === 'dark' ? '#374151' : '#d7dfeb',
+          backgroundColor: colorScheme === 'dark' ? '#090e1a' : '#fff',
+          borderTopColor: colorScheme === 'dark' ? '#27344e' : '#e2e8f0',
         },
         headerShown: false,
         tabBarButton: HapticTab,

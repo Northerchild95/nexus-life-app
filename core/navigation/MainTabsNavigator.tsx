@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import type { MainTabParamList, RootStackParamList } from '@/core/navigation/types';
+import { palette } from '@/core/theme/palette';
 import { useResolvedColorScheme } from '@/core/theme/useThemeSync';
 import { DashboardScreen } from '@/modules/dashboard/presentation/screens/DashboardScreen';
 import { FinanceScreen } from '@/modules/finance/presentation/screens/FinanceScreen';
@@ -35,8 +36,8 @@ export function MainTabsNavigator() {
       <Tab.Navigator
         screenOptions={({ route }) => ({
           headerShown: false,
-          tabBarActiveTintColor: isDark ? '#86b0ff' : '#1d4ed8',
-          tabBarInactiveTintColor: isDark ? '#9ca3af' : '#64748b',
+          tabBarActiveTintColor: isDark ? palette.dark.brand700 : palette.light.brand600,
+          tabBarInactiveTintColor: isDark ? palette.dark.muted : palette.light.muted,
           tabBarLabelStyle: {
             fontSize: 12,
             fontWeight: '600',
@@ -52,8 +53,8 @@ export function MainTabsNavigator() {
             paddingTop: 10,
             borderTopWidth: 0,
             borderRadius: 28,
-            backgroundColor: isDark ? '#242730' : '#ffffff',
-            shadowColor: isDark ? '#000000' : '#10203a',
+            backgroundColor: isDark ? palette.dark.card : palette.light.card,
+            shadowColor: isDark ? '#000000' : palette.light.ink,
             shadowOpacity: isDark ? 0.4 : 0.12,
             shadowRadius: 18,
             shadowOffset: { width: 0, height: 8 },
@@ -63,7 +64,7 @@ export function MainTabsNavigator() {
             borderRadius: 20,
           },
           sceneStyle: {
-            backgroundColor: isDark ? '#1a1d21' : '#f3f6fb',
+            backgroundColor: isDark ? palette.dark.surface : palette.light.surface,
           },
           tabBarIcon: ({ color, size }) => (
             <Ionicons name={tabIcons[route.name]} color={color} size={size} />

@@ -120,7 +120,7 @@ export function EditHabitModal({ visible, habitId, onClose, onSuccess }: Props) 
                     className={`flex-1 rounded-xl border px-4 py-3 ${
                       frequency === f
                         ? 'border-emerald-500 bg-emerald-50 dark:border-emerald-400 dark:bg-emerald-900/30'
-                        : 'border-border bg-white dark:bg-dark-surface'
+                        : 'border-border bg-card dark:bg-dark-card'
                     }`}
                     onPress={() => setFrequency(f)}>
                     <Text

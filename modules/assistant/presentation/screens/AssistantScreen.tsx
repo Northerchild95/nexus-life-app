@@ -73,7 +73,7 @@ function MessageBubble({
           'max-w-[88%] rounded-3xl px-4 py-3',
           isUser
             ? 'rounded-br-lg bg-brand-600'
-            : 'rounded-bl-lg border border-border bg-white dark:border-dark-border dark:bg-dark-surface-soft',
+            : 'rounded-bl-lg border border-border bg-white dark:border-dark-border dark:bg-dark-card',
         )}>
         <Text
           className={cn(
@@ -351,17 +351,17 @@ export function AssistantScreen() {
                 disabled={messages.length === 0 || isHistoryLoading}
                 onPress={() => setIsClearDialogVisible(true)}
                 className={cn(
-                  'h-10 w-10 items-center justify-center rounded-full border border-border bg-white dark:border-dark-border dark:bg-dark-surface-soft',
+                  'h-10 w-10 items-center justify-center rounded-full border border-border bg-white dark:border-dark-border dark:bg-dark-card',
                   (messages.length === 0 || isHistoryLoading) && 'opacity-40',
                 )}>
-                <Ionicons name="trash-outline" size={18} color={isDark ? '#9ca3af' : '#60708a'} />
+                <Ionicons name="trash-outline" size={18} color={isDark ? '#94a3b8' : '#5c6c86'} />
               </Pressable>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('assistant.close')}
                 onPress={handleClose}
-                className="h-10 w-10 items-center justify-center rounded-full border border-border bg-white dark:border-dark-border dark:bg-dark-surface-soft">
-                <Ionicons name="close" size={20} color={isDark ? '#f5f5f5' : '#10203a'} />
+                className="h-10 w-10 items-center justify-center rounded-full border border-border bg-white dark:border-dark-border dark:bg-dark-card">
+                <Ionicons name="close" size={20} color={isDark ? '#edf2fa' : '#0f172a'} />
               </Pressable>
             </View>
           </View>
@@ -385,7 +385,7 @@ export function AssistantScreen() {
           ListHeaderComponent={
             <View className="gap-3 rounded-3xl border border-brand-100 bg-brand-50 p-4 dark:border-brand-800 dark:bg-brand-900/20">
               <View className="flex-row items-center gap-2">
-                <Ionicons name="sparkles" size={18} color={isDark ? '#86b0ff' : '#1d4ed8'} />
+                <Ionicons name="sparkles" size={18} color={isDark ? '#93c5fd' : '#2563eb'} />
                 <Text className="flex-1 text-base font-semibold text-ink dark:text-dark-ink">
                   {t('assistant.welcomeTitle')}
                 </Text>
@@ -398,7 +398,7 @@ export function AssistantScreen() {
           ListEmptyComponent={
             isHistoryLoading ? (
               <View className="items-center gap-2 py-6">
-                <ActivityIndicator size="small" color={isDark ? '#86b0ff' : '#1d4ed8'} />
+                <ActivityIndicator size="small" color={isDark ? '#93c5fd' : '#2563eb'} />
                 <Text className="text-sm font-medium text-muted dark:text-dark-muted">
                   {t('assistant.loadingHistory')}
                 </Text>
@@ -408,8 +408,8 @@ export function AssistantScreen() {
           ListFooterComponent={
             isThinking ? (
               <View className="items-start pt-2">
-                <View className="flex-row items-center gap-2 rounded-2xl border border-border bg-white px-4 py-2.5 dark:border-dark-border dark:bg-dark-surface-soft">
-                  <ActivityIndicator size="small" color={isDark ? '#86b0ff' : '#1d4ed8'} />
+                <View className="flex-row items-center gap-2 rounded-2xl border border-border bg-white px-4 py-2.5 dark:border-dark-border dark:bg-dark-card">
+                  <ActivityIndicator size="small" color={isDark ? '#93c5fd' : '#2563eb'} />
                   <Text className="text-sm font-medium text-muted dark:text-dark-muted">
                     {t('assistant.thinking')}
                   </Text>
@@ -437,13 +437,13 @@ export function AssistantScreen() {
                 disabled={isThinking || isHistoryLoading}
                 onPress={() => sendMessage(t(prompt.promptKey))}
                 className={cn(
-                  'flex-row items-center gap-2 rounded-full border border-border bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-surface-soft',
+                  'flex-row items-center gap-2 rounded-full border border-border bg-white px-3 py-2 dark:border-dark-border dark:bg-dark-card',
                   (isThinking || isHistoryLoading) && 'opacity-50',
                 )}>
                 <Ionicons
                   name={prompt.icon}
                   size={14}
-                  color={isDark ? '#86b0ff' : '#1d4ed8'}
+                  color={isDark ? '#93c5fd' : '#2563eb'}
                 />
                 <Text
                   className="text-xs font-semibold text-ink dark:text-dark-ink"
@@ -456,7 +456,7 @@ export function AssistantScreen() {
 
           <View className="mt-2 flex-row items-end gap-2">
             <TextInput
-              className="max-h-28 min-h-12 flex-1 rounded-3xl border border-border bg-white px-4 py-3 text-base leading-6 text-ink dark:border-dark-border dark:bg-dark-surface-soft dark:text-dark-ink"
+              className="max-h-28 min-h-12 flex-1 rounded-3xl border border-border bg-white px-4 py-3 text-base leading-6 text-ink dark:border-dark-border dark:bg-dark-card dark:text-dark-ink"
               multiline
               value={input}
               onChangeText={setInput}

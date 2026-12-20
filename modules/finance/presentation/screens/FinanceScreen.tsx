@@ -150,7 +150,7 @@ export function FinanceScreen() {
               <View
                 key={expense.id}
                 className={`overflow-hidden rounded-2xl border ${
-                  expense.isVerified ? 'border-emerald-200 bg-emerald-50' : 'border-border bg-white dark:bg-dark-surface'
+                  expense.isVerified ? 'border-emerald-200 bg-emerald-50' : 'border-border bg-card dark:bg-dark-card'
                 }`}>
                 <View className="flex-row items-center justify-between px-4 py-4">
                   <View className="flex-1">

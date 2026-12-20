@@ -6,6 +6,7 @@ import { AuthNavigator } from '@/core/navigation/AuthNavigator';
 import { MainTabsNavigator } from '@/core/navigation/MainTabsNavigator';
 import type { RootStackParamList } from '@/core/navigation/types';
 import { useAppStore } from '@/core/store/appStore';
+import { palette } from '@/core/theme/palette';
 import { useResolvedColorScheme } from '@/core/theme/useThemeSync';
 import { AssistantScreen } from '@/modules/assistant/presentation/screens/AssistantScreen';
 
@@ -15,12 +16,12 @@ const lightNavigationTheme: Theme = {
   ...DefaultTheme,
   colors: {
     ...DefaultTheme.colors,
-    primary: '#1d4ed8',
-    background: '#f3f6fb',
-    card: '#ffffff',
-    text: '#10203a',
-    border: '#d7dfeb',
-    notification: '#dc2626',
+    primary: palette.light.brand600,
+    background: palette.light.surface,
+    card: palette.light.card,
+    text: palette.light.ink,
+    border: palette.light.border,
+    notification: palette.light.danger,
   },
 };
 
@@ -28,12 +29,12 @@ const darkNavigationTheme: Theme = {
   ...DarkTheme,
   colors: {
     ...DarkTheme.colors,
-    primary: '#86b0ff',
-    background: '#1a1d21',
-    card: '#242730',
-    text: '#f5f5f5',
-    border: '#374151',
-    notification: '#f87171',
+    primary: palette.dark.brand700,
+    background: palette.dark.surface,
+    card: palette.dark.card,
+    text: palette.dark.ink,
+    border: palette.dark.border,
+    notification: palette.dark.danger,
   },
 };
 
@@ -45,7 +46,10 @@ export function AppNavigator() {
   if (authLoading) {
     return (
       <View className="flex-1 items-center justify-center bg-surface dark:bg-dark-surface">
-        <ActivityIndicator color={isDark ? '#86b0ff' : '#1d4ed8'} size="large" />
+        <ActivityIndicator
+          color={isDark ? palette.dark.brand700 : palette.light.brand600}
+          size="large"
+        />
       </View>
     );
   }
@@ -64,7 +68,9 @@ export function AppNavigator() {
               // background of a regular modal.
               presentation: 'fullScreenModal',
               animation: 'slide_from_bottom',
-              contentStyle: { backgroundColor: isDark ? '#1a1d21' : '#f3f6fb' },
+              contentStyle: {
+                backgroundColor: isDark ? palette.dark.surface : palette.light.surface,
+              },
             }}
           />
         </RootStack.Navigator>

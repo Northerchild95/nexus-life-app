@@ -163,7 +163,7 @@ export function EditExpenseModal({ visible, expenseId, onClose, onSuccess }: Pro
                     className={`rounded-xl border px-3 py-2 ${
                       category === cat
                         ? 'border-blue-500 bg-blue-50 dark:border-blue-400 dark:bg-blue-900/30'
-                        : 'border-border bg-white dark:bg-dark-surface'
+                        : 'border-border bg-card dark:bg-dark-card'
                     }`}
                     onPress={() => setCategory(cat)}>
                     <Text

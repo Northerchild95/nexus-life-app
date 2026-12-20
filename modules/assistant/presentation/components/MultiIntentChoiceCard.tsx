@@ -15,7 +15,7 @@ export function MultiIntentChoiceCard({ intents, onIndividual, onUnified }: Prop
   const { t } = useTranslation();
 
   return (
-    <View className="w-full gap-3 rounded-3xl border border-border bg-white p-4 shadow-card dark:border-dark-border dark:bg-dark-surface-soft">
+    <View className="w-full gap-3 rounded-3xl border border-border bg-white p-4 shadow-card dark:border-dark-border dark:bg-dark-card">
       <View className="gap-1">
         <Text className="text-[11px] font-semibold uppercase tracking-[1.5px] text-brand-700 dark:text-brand-300">
           {t('assistant.choice.badge', { count: intents.length })}

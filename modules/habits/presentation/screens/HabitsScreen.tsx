@@ -48,7 +48,7 @@ export function HabitsScreen() {
           onPress={() => handleCompleteHabit(habit.id)}
           disabled={isGoalReached || isCompleting}
           className={`h-7 w-7 rounded-full border-2 ${
-            isGoalReached ? 'border-emerald-600 bg-emerald-600' : 'border-slate-300 dark:border-dark-border bg-white dark:bg-dark-surface'
+            isGoalReached ? 'border-emerald-600 bg-emerald-600' : 'border-slate-300 dark:border-dark-border bg-card dark:bg-dark-card'
           } ${isGoalReached || isCompleting ? 'opacity-50' : ''}`}
         />
       </View>

@@ -148,7 +148,7 @@ export function ActionPreviewCard({
     : {
         icon: 'checkmark-done-outline' as const,
         container: 'bg-brand-100 dark:bg-brand-900/30',
-        color: '#1d4ed8',
+        color: '#2563eb',
         badge: t('assistant.actionPreview.taskBadge'),
       };
 
@@ -201,7 +201,7 @@ export function ActionPreviewCard({
   return (
     <View
       className={cn(
-        'gap-4 rounded-3xl border border-border bg-white p-4 shadow-card dark:border-dark-border dark:bg-dark-surface-soft dark:shadow-dark-card',
+        'gap-4 rounded-3xl border border-border bg-white p-4 shadow-card dark:border-dark-border dark:bg-dark-card dark:shadow-dark-card',
         className,
       )}>
       <View className="flex-row items-start gap-3">

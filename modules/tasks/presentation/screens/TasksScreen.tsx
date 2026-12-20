@@ -105,7 +105,7 @@ export function TasksScreen() {
       <ScreenContainer scrollable contentClassName="gap-4 mb-8">
         <Header title={t('tasks.title')} subtitle={t('tasks.subtitle')} />
         <Card className="items-center gap-3 py-8">
-          <ActivityIndicator color={isDark ? '#86b0ff' : '#1d4ed8'} />
+          <ActivityIndicator color={isDark ? '#93c5fd' : '#2563eb'} />
           <Text className="text-base font-medium text-muted dark:text-dark-muted">
             {t('common.loading')}
           </Text>
@@ -187,12 +187,12 @@ export function TasksScreen() {
           upNext.map((task) => (
             <View
               key={task.id}
-              className="rounded-2xl border border-border bg-slate-50 px-4 py-4 dark:border-dark-border dark:bg-dark-surface-soft">
+              className="rounded-2xl border border-border bg-slate-50 px-4 py-4 dark:border-dark-border dark:bg-dark-card">
               <View className="flex-row items-center justify-between gap-3">
                 <Text className="flex-1 pr-3 text-base font-semibold text-ink dark:text-dark-ink">
                   {task.title}
                 </Text>
-                <View className="rounded-full bg-white px-3 py-1 dark:bg-dark-surface">
+                <View className="rounded-full bg-card px-3 py-1 dark:bg-dark-surface-strong">
                   <Text className="text-xs font-semibold text-muted dark:text-dark-muted">
                     {getPriorityLabel(task.priority)}
                   </Text>

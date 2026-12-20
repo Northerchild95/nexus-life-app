@@ -4,6 +4,7 @@ export * from './ConfirmDialog';
 export * from './FocusAlert';
 export * from './Header';
 export * from './Input';
+export * from './Mascot';
 export * from './ScreenContainer';
 export * from './SoundPlayer';
 

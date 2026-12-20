@@ -115,7 +115,7 @@ export function EditTaskModal({ visible, taskId, onClose, onSuccess }: Props) {
                     className={`flex-1 rounded-xl border px-4 py-3 ${
                       priority === p
                         ? 'border-brand-500 bg-brand-50 dark:border-brand-400 dark:bg-brand-900/30'
-                        : 'border-border bg-white dark:bg-dark-surface'
+                        : 'border-border bg-card dark:bg-dark-card'
                     }`}
                     onPress={() => setPriority(p)}>
                     <Text

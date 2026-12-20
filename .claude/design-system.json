@@ -1,0 +1,18 @@
+{
+  "skills": {
+    "nexus-ds": {
+      "description": "Design System tokens and styling rules for Nexus Life based on the web landing page (Option C - Neutral).",
+      "tokens": {
+        "spacing": { "xs": 4, "sm": 8, "md": 16, "lg": 24, "xl": 32 },
+        "radius": { "card": "16px", "panel": "24px", "hero": "32px" },
+        "colors": {
+          "brand": "brand-500 / brand-700",
+          "surface": "surface / surface-soft / surface-strong",
+          "ink": "ink",
+          "muted": "muted",
+          "border": "border"
+        }
+      }
+    }
+  }
+}

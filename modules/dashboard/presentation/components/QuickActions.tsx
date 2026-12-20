@@ -24,7 +24,7 @@ export function QuickActions({ onCreateTask, onCreateHabit, onCreateExpense }: P
       caption: t('dashboard.quickAction.newTaskCaption'),
       icon: 'add-circle' as const,
       tone: 'bg-brand-100',
-      color: '#1d4ed8',
+      color: '#2563eb',
       onPress: onCreateTask,
     },
     {

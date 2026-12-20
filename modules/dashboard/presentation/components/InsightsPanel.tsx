@@ -63,9 +63,9 @@ export function InsightsPanel() {
 
         <View className="gap-3">
           {dailyInsights.map((dailyInsight) => (
-            <View key={dailyInsight} className="flex-row gap-3 rounded-2xl bg-white/70 dark:bg-dark-surface-soft px-3 py-3">
+            <View key={dailyInsight} className="flex-row gap-3 rounded-2xl bg-card/70 dark:bg-dark-card/70 px-3 py-3">
               <View className="mt-1 h-7 w-7 items-center justify-center rounded-full bg-brand-100">
-                <Ionicons name="chevron-forward" color="#1d4ed8" size={14} />
+                <Ionicons name="chevron-forward" color="#2563eb" size={14} />
               </View>
               <Text className="flex-1 text-sm leading-6 text-ink dark:text-dark-ink">{dailyInsight}</Text>
             </View>

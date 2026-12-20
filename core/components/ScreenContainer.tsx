@@ -7,6 +7,7 @@ import { cn } from '@/core/utils/cn';
 
 type Props = PropsWithChildren<{
   scrollable?: boolean;
+  padded?: boolean;
   className?: string;
   contentClassName?: string;
   scrollProps?: ScrollViewProps;
@@ -15,12 +16,21 @@ type Props = PropsWithChildren<{
 export function ScreenContainer({
   children,
   scrollable = false,
+  padded = true,
   className,
   contentClassName,
   scrollProps,
 }: Props) {
+  const { contentContainerStyle, ...restScrollProps } = scrollProps ?? {};
   const content = (
-    <View className={cn('flex-1 bg-surface dark:bg-dark-surface px-5 pt-6 pb-8', contentClassName)}>{children}</View>
+    <View
+      className={cn(
+        'flex-1 bg-surface dark:bg-dark-surface',
+        padded && 'px-5 pt-6 pb-8',
+        contentClassName,
+      )}>
+      {children}
+    </View>
   );
 
   return (
@@ -28,9 +38,9 @@ export function ScreenContainer({
       {scrollable ? (
         <ScrollView
           className="flex-1"
-          contentContainerStyle={{ paddingBottom: 24 }}
+          contentContainerStyle={[{ flexGrow: 1, paddingBottom: 24 }, contentContainerStyle]}
           showsVerticalScrollIndicator={false}
-          {...scrollProps}>
+          {...restScrollProps}>
           {content}
         </ScrollView>
       ) : (

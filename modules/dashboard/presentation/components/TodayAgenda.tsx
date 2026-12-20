@@ -36,7 +36,7 @@ export function TodayAgenda({ items, onCompleteTask, onDeleteTask, onEditTask, o
         {items.map((item) => (
           <View
             key={item.id}
-            className="rounded-3xl border border-border dark:border-dark-border bg-surface-soft dark:bg-dark-surface-soft px-4 py-4">
+            className="rounded-3xl border border-border dark:border-dark-border bg-surface-soft dark:bg-dark-card px-4 py-4">
             <View className="flex-row items-center justify-between gap-3">
               <View className="flex-1">
                 <Text className="text-base font-semibold text-ink dark:text-dark-ink">{item.title}</Text>
@@ -56,7 +56,7 @@ export function TodayAgenda({ items, onCompleteTask, onDeleteTask, onEditTask, o
                       <Pressable
                         onPress={() => onEditTask(item.id)}
                         className="h-8 w-8 items-center justify-center rounded-full bg-brand-100">
-                        <Ionicons name="create" color="#1d4ed8" size={16} />
+                        <Ionicons name="create" color="#2563eb" size={16} />
                       </Pressable>
                     )}
                     {onDeleteTask && (
@@ -81,7 +81,7 @@ export function TodayAgenda({ items, onCompleteTask, onDeleteTask, onEditTask, o
                       <Pressable
                         onPress={() => onEditHabit(item.id)}
                         className="h-8 w-8 items-center justify-center rounded-full bg-brand-100">
-                        <Ionicons name="create" color="#1d4ed8" size={16} />
+                        <Ionicons name="create" color="#2563eb" size={16} />
                       </Pressable>
                     )}
                     {onDeleteHabit && (

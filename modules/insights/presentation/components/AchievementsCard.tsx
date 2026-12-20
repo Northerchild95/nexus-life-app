@@ -27,13 +27,13 @@ export function AchievementsCard({ achievements }: Props) {
           <View
             key={achievement.id}
             className={`flex-1 min-w-[45%] rounded-2xl border p-4 ${
-              achievement.unlocked ? 'border-amber-400 bg-amber-50' : 'border-border bg-slate-50 dark:bg-dark-surface-soft'
+              achievement.unlocked ? 'border-amber-400 bg-amber-50' : 'border-border bg-slate-50 dark:bg-dark-card'
             }`}>
             <View className="flex-row items-center gap-2">
               <Ionicons
                 name={achievement.icon as any}
                 size={24}
-                color={achievement.unlocked ? '#f59e0b' : '#9ca3af'}
+                color={achievement.unlocked ? '#f59e0b' : '#94a3b8'}
               />
               <Text
                 className={`flex-1 text-sm font-semibold ${

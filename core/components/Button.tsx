@@ -1,5 +1,7 @@
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
+import { palette } from '@/core/theme/palette';
+import { useResolvedColorScheme } from '@/core/theme/useThemeSync';
 import { cn } from '@/core/utils/cn';
 
 type Props = {
@@ -17,10 +19,21 @@ export function Button({
   loading = false,
   variant = 'primary',
 }: Props) {
+  const isDark = useResolvedColorScheme() === 'dark';
   const isPrimary = variant === 'primary';
   const isText = variant === 'text';
   const isTonal = variant === 'tonal';
   const isDestructive = variant === 'destructive';
+  const spinnerColor =
+    isPrimary || isDestructive
+      ? palette.light.card
+      : isText
+        ? isDark
+          ? palette.dark.brand700
+          : palette.light.brand700
+        : isDark
+          ? palette.dark.ink
+          : palette.light.ink;
 
   return (
     <Pressable
@@ -30,27 +43,26 @@ export function Button({
       {({ pressed }) => (
         <View
           className={cn(
-            'min-h-12 items-center justify-center rounded-2xl px-4',
+            'min-h-12 items-center justify-center rounded-xl px-4',
             isPrimary && 'bg-brand-600 shadow-lift',
-            variant === 'secondary' && 'border border-border dark:border-dark-border bg-white dark:bg-dark-surface',
-            isTonal && 'bg-brand-100 dark:bg-brand-900/30',
+            variant === 'secondary' &&
+              'border border-border bg-card dark:border-dark-border dark:bg-dark-card',
+            isTonal && 'bg-brand-50 dark:bg-brand-500/15',
             isText && 'bg-transparent',
-            isDestructive && 'bg-red-600 shadow-lift',
+            isDestructive && 'bg-danger shadow-lift',
             pressed && !disabled && 'opacity-90',
             disabled && 'opacity-60',
           )}>
           {loading ? (
-            <ActivityIndicator
-              color={isPrimary ? '#ffffff' : isText ? '#1d4ed8' : '#10203a'}
-            />
+            <ActivityIndicator color={spinnerColor} />
           ) : (
             <Text
               className={cn(
                 'text-base font-semibold',
                 isPrimary && 'text-white',
                 variant === 'secondary' && 'text-ink dark:text-dark-ink',
-                isTonal && 'text-brand-700 dark:text-brand-400',
-                isText && 'text-brand-700 dark:text-brand-400',
+                isTonal && 'text-brand-700 dark:text-brand-300',
+                isText && 'text-brand-700 dark:text-brand-300',
                 isDestructive && 'text-white',
               )}>
               {label}

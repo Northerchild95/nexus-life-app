@@ -31,12 +31,12 @@ export function HabitCharts({ habits }: { habits: Array<{ title: string; current
   ];
 
   const chartConfig = {
-    backgroundColor: isDark ? '#242730' : '#ffffff',
-    backgroundGradientFrom: isDark ? '#242730' : '#ffffff',
-    backgroundGradientTo: isDark ? '#242730' : '#ffffff',
+    backgroundColor: isDark ? '#111a2d' : '#ffffff',
+    backgroundGradientFrom: isDark ? '#111a2d' : '#ffffff',
+    backgroundGradientTo: isDark ? '#111a2d' : '#ffffff',
     decimalPlaces: 0,
     color: (opacity = 1) =>
-      isDark ? `rgba(134, 176, 255, ${opacity})` : `rgba(59, 130, 246, ${opacity})`,
+      isDark ? `rgba(147, 197, 253, ${opacity})` : `rgba(37, 99, 235, ${opacity})`,
     labelColor: (opacity = 1) =>
       isDark ? `rgba(156, 163, 175, ${opacity})` : `rgba(71, 85, 105, ${opacity})`,
     style: {

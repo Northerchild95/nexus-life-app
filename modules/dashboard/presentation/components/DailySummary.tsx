@@ -14,7 +14,7 @@ const getIconForType = (type: DashboardMetric['type']): { icon: keyof typeof Ion
     case 'habits':
       return { icon: 'leaf', iconClassName: 'bg-emerald-100', iconColor: '#047857' };
     case 'tasks':
-      return { icon: 'checkmark-circle', iconClassName: 'bg-brand-100', iconColor: '#1d4ed8' };
+      return { icon: 'checkmark-circle', iconClassName: 'bg-brand-100', iconColor: '#2563eb' };
     case 'budget':
       return { icon: 'wallet', iconClassName: 'bg-amber-100', iconColor: '#b45309' };
   }
