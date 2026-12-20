@@ -8,6 +8,7 @@ import { Card } from '@/core/components/Card';
 import { Input } from '@/core/components/Input';
 import type { TaskPriority } from '@/modules/tasks/domain/entities';
 import { useResolvedColorScheme } from '@/core/theme/useThemeSync';
+import { palette } from '@/core/theme/palette';
 import { useCreateTask } from '../hooks';
 
 type Props = {
@@ -106,24 +107,34 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: Props) {
                 {(['low', 'medium', 'high'] as TaskPriority[]).map((p) => (
                   <Pressable
                     key={p}
-                    style={({ pressed }) => [
-                      {
-                        flex: 1,
-                        borderRadius: 12,
-                        paddingVertical: 10,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: priority === p ? (isDark ? '#1e293b' : '#ffffff') : 'transparent',
-                        borderWidth: priority === p ? 1 : 0,
-                        borderColor: isDark ? '#334155' : '#e2e8f0',
-                      },
-                    ]}
+                    style={{
+                      flex: 1,
+                      borderRadius: 14,
+                      paddingVertical: 10,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: priority === p ? (isDark ? palette.dark.card : palette.light.card) : 'transparent',
+                      borderWidth: priority === p ? 1 : 0,
+                      borderColor: isDark ? palette.dark.border : palette.light.border,
+                      // Shadow only for selected tab
+                      ...(priority === p ? {
+                        shadowColor: '#000',
+                        shadowOffset: { width: 0, height: 1 },
+                        shadowOpacity: 0.1,
+                        shadowRadius: 2,
+                        elevation: 2,
+                      } : {}),
+                    }}
                     onPress={() => setPriority(p)}>
                     <Text
                       style={{
-                        fontSize: 12,
-                        fontWeight: '700',
-                        color: priority === p ? '#2563eb' : (isDark ? '#94a3b8' : '#64748b'),
+                        fontSize: 10,
+                        fontWeight: '800',
+                        textTransform: 'uppercase',
+                        letterSpacing: 1.2,
+                        color: priority === p
+                          ? palette.light.brand600
+                          : (isDark ? palette.dark.muted : palette.light.muted),
                       }}>
                       {p === 'low' ? t('tasks.low') : p === 'medium' ? t('tasks.medium') : t('tasks.high')}
                     </Text>
