@@ -34,6 +34,11 @@ export function TasksScreen() {
   // so the assistant can invoke it right after saving a task.
   useEffect(() => registerScreenRefresher(loadTasks), [loadTasks]);
 
+  // Load tasks on mount; registerScreenRefresher handles refresh after modal close.
+  useEffect(() => {
+    void loadTasks();
+  }, [loadTasks]);
+
   const stats = useMemo(() => {
     const highPriorityTasks = tasks.filter(
       (task) => task.priority === 'high' && task.status !== 'completed',
