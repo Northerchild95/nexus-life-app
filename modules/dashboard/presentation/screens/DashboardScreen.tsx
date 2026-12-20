@@ -1,5 +1,14 @@
-import { ConfirmDialog, FocusAlert, ScreenContainer, SoundPlayer } from '@/core/components';
+import {
+    Button,
+    ConfirmDialog,
+    FocusAlert,
+    HeroGlow,
+    ScreenContainer,
+    SoundPlayer,
+} from '@/core/components';
 import { registerScreenRefresher } from '@/core/state/screenRefresh';
+import { palette } from '@/core/theme/palette';
+import { useResolvedColorScheme } from '@/core/theme/useThemeSync';
 import {
     DailySummary,
     FocusCard,
@@ -9,6 +18,7 @@ import {
     QuickActions,
     TodayAgenda
 } from '@/modules/dashboard/presentation/components';
+import type { DashboardAgendaItem } from '@/modules/dashboard/domain/entities';
 import { useDashboardSummary } from '@/modules/dashboard/presentation/hooks/useDashboardSummary';
 import { useFocusSession } from '@/modules/dashboard/presentation/hooks/useFocusSession';
 import { CreateExpenseModal, EditExpenseModal } from '@/modules/finance/presentation/components';
@@ -18,9 +28,9 @@ import { useHabitActions } from '@/modules/habits/presentation/hooks/useHabitAct
 import { CreateTaskModal, EditTaskModal } from '@/modules/tasks/presentation/components';
 import { useTaskActions } from '@/modules/tasks/presentation/hooks/useTaskActions';
 import { useAudioPlayer } from 'expo-audio';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 export function DashboardScreen() {
   const { t } = useTranslation();
@@ -43,11 +53,33 @@ export function DashboardScreen() {
   const [playSound, setPlaySound] = useState(false);
   const audioPlayer = useAudioPlayer(require('@/assets/sounds/complete.mp3'));
   const pauseAudioPlayer = useAudioPlayer(require('@/assets/sounds/pause.mp3'));
+  const isDark = useResolvedColorScheme() === 'dark';
   const { error, isError, isLoading, refresh, summary } = useDashboardSummary();
 
   // The assistant calls this after saving a task/expense, just like the
   // onSuccess prop of the create modals below.
   useEffect(() => registerScreenRefresher(refresh), [refresh]);
+
+  // Highest-priority pending task becomes today's focus (same order as the web hero).
+  const focusTask = useMemo(() => {
+    if (!summary) return undefined;
+    const priorityWeight: Record<NonNullable<DashboardAgendaItem['priority']>, number> = {
+      high: 3,
+      medium: 2,
+      low: 1,
+    };
+    let best: DashboardAgendaItem | undefined;
+    let bestWeight = -1;
+    for (const item of summary.agenda) {
+      if (item.type !== 'task') continue;
+      const weight = item.priority ? priorityWeight[item.priority] : 0;
+      if (weight > bestWeight) {
+        best = item;
+        bestWeight = weight;
+      }
+    }
+    return best;
+  }, [summary]);
   const { completeTask, deleteTask } = useTaskActions();
   const { completeHabit, deleteHabit } = useHabitActions();
   const { deleteExpense } = useExpenseActions();
@@ -240,54 +272,76 @@ export function DashboardScreen() {
 
   if (isLoading && !summary) {
     return (
-      <ScreenContainer contentClassName="items-center justify-center gap-3">
-        <View className="h-12 w-12 rounded-3xl bg-brand-100" />
-        <Text className="text-base font-semibold text-ink dark:text-dark-ink">{t('common.loading')}</Text>
-        <Text className="max-w-[80%] text-center text-sm leading-6 text-muted dark:text-dark-muted">
-          {t('dashboard.noTasks')}
-        </Text>
-      </ScreenContainer>
+      <View className="flex-1 bg-surface dark:bg-dark-surface">
+        <HeroGlow />
+        <ScreenContainer transparent contentClassName="items-center justify-center gap-3">
+          <ActivityIndicator size="large" color={isDark ? palette.dark.brand700 : palette.light.brand600} />
+          <Text className="text-base font-semibold text-ink dark:text-dark-ink">{t('common.loading')}</Text>
+          <Text className="max-w-[80%] text-center text-sm leading-6 text-muted dark:text-dark-muted">
+            {t('dashboard.preparing')}
+          </Text>
+        </ScreenContainer>
+      </View>
     );
   }
 
   if (isError && !summary) {
     return (
-      <ScreenContainer contentClassName="items-center justify-center gap-3">
-        <View className="h-12 w-12 rounded-3xl bg-red-100" />
-        <Text className="text-base font-semibold text-ink dark:text-dark-ink">{t('common.error')}</Text>
-        <Text className="max-w-[80%] text-center text-sm leading-6 text-muted dark:text-dark-muted">
-          {error ?? t('common.retry')}
-        </Text>
-        <Text className="text-sm font-semibold text-brand-700 dark:text-white" onPress={refresh}>
-          {t('common.retry')}
-        </Text>
-      </ScreenContainer>
+      <View className="flex-1 bg-surface dark:bg-dark-surface">
+        <HeroGlow />
+        <ScreenContainer transparent contentClassName="items-center justify-center gap-3">
+          <View className="h-12 w-12 items-center justify-center rounded-2xl bg-danger/10 dark:bg-danger-dark/15">
+            <Text className="text-lg font-bold text-danger dark:text-danger-dark">!</Text>
+          </View>
+          <Text className="text-base font-semibold text-ink dark:text-dark-ink">{t('common.error')}</Text>
+          <Text className="max-w-[80%] text-center text-sm leading-6 text-muted dark:text-dark-muted">
+            {error ?? t('common.retry')}
+          </Text>
+          <Button label={t('common.retry')} onPress={refresh} variant="primary" />
+        </ScreenContainer>
+      </View>
     );
   }
 
   return (
     <>
-      <ScreenContainer scrollable contentClassName="gap-5 pb-36">
-        <GreetingHeader userName={summary?.userName} />
-        {summary ? <FocusCard focus={summary.focus} onPress={handleStartFocus} /> : null}
-        {summary ? <DailySummary metrics={summary.metrics} /> : null}
-        {summary ? (
-          <TodayAgenda
-            items={summary.agenda}
-            onCompleteTask={handleCompleteTask}
-            onDeleteTask={handleDeleteTask}
-            onEditTask={handleEditTask}
-            onCompleteHabit={handleCompleteHabit}
-            onDeleteHabit={handleDeleteHabit}
-            onEditHabit={handleEditHabit}
+      <View className="flex-1 bg-surface dark:bg-dark-surface">
+        {/* Halo azul sutil del hero de la web detrás del header (solo en oscuro). */}
+        <HeroGlow />
+        <ScreenContainer transparent scrollable contentClassName="gap-5 pb-36">
+          <GreetingHeader userName={summary?.userName} />
+          {summary ? (
+            <FocusCard
+              focus={summary.focus}
+              taskTitle={session?.focusTitle ?? focusTask?.title}
+              sessionActive={Boolean(session)}
+              sessionPaused={session?.status === 'paused'}
+              remainingMs={session ? remainingTime : summary.focus.duration}
+              onPress={handleStartFocus}
+            />
+          ) : null}
+          {summary ? <DailySummary metrics={summary.metrics} /> : null}
+          {summary ? (
+            <TodayAgenda
+              items={summary.agenda}
+              onCompleteTask={handleCompleteTask}
+              onDeleteTask={handleDeleteTask}
+              onEditTask={handleEditTask}
+              onCompleteHabit={handleCompleteHabit}
+              onDeleteHabit={handleDeleteHabit}
+              onEditHabit={handleEditHabit}
+              onCreateTask={() => setIsCreateTaskModalVisible(true)}
+              onCreateHabit={() => setIsCreateHabitModalVisible(true)}
+            />
+          ) : null}
+          <QuickActions
+            onCreateTask={() => setIsCreateTaskModalVisible(true)}
+            onCreateHabit={() => setIsCreateHabitModalVisible(true)}
+            onCreateExpense={() => setIsCreateExpenseModalVisible(true)}
           />
-        ) : null}
-        <QuickActions
-          onCreateTask={() => setIsCreateTaskModalVisible(true)}
-          onCreateHabit={() => setIsCreateHabitModalVisible(true)}
-          onCreateExpense={() => setIsCreateExpenseModalVisible(true)}
-        />
-        <InsightsPanel />
+          <InsightsPanel />
+        </ScreenContainer>
+      </View>
         <CreateTaskModal
           visible={isCreateTaskModalVisible}
           onClose={() => setIsCreateTaskModalVisible(false)}
@@ -351,7 +405,6 @@ export function DashboardScreen() {
           onCancel={cancelDeleteExpense}
           destructive
         />
-      </ScreenContainer>
       <FocusModeModal
         visible={isFocusModeVisible}
         session={session}

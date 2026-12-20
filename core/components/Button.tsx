@@ -10,6 +10,8 @@ type Props = {
   disabled?: boolean;
   loading?: boolean;
   variant?: 'primary' | 'secondary' | 'tonal' | 'text' | 'destructive';
+  /** Clases opcionales para el contenedor (p. ej. `flex-1` en una fila). */
+  className?: string;
 };
 
 export function Button({
@@ -18,6 +20,7 @@ export function Button({
   disabled = false,
   loading = false,
   variant = 'primary',
+  className,
 }: Props) {
   const isDark = useResolvedColorScheme() === 'dark';
   const isPrimary = variant === 'primary';
@@ -38,6 +41,8 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled: disabled || loading }}
+      className={className}
       disabled={disabled || loading}
       onPress={onPress}>
       {({ pressed }) => (

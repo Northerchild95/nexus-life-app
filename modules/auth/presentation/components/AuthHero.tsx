@@ -13,13 +13,13 @@ export function AuthHero({ pose = 'wave', replayKey }: Props) {
 
   return (
     <View className="relative pt-3 pb-1">
-      {/* Halo editorial como el fondo del hero de la web */}
+      {/* Halo editorial como el fondo del hero de la web; en oscuro lo pone AuthBackdrop. */}
       <View
-        className="absolute -right-20 -top-16 h-60 w-60 rounded-full bg-brand-100/80 dark:bg-brand-500/10"
+        className="absolute -right-20 -top-16 h-60 w-60 rounded-full bg-brand-100/80 dark:opacity-0"
         pointerEvents="none"
       />
       <View
-        className="absolute -right-4 -top-4 h-32 w-32 rounded-full bg-brand-200/40 dark:bg-brand-500/10"
+        className="absolute -right-4 -top-4 h-32 w-32 rounded-full bg-brand-200/40 dark:opacity-0"
         pointerEvents="none"
       />
 

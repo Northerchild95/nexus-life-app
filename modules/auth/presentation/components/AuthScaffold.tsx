@@ -6,6 +6,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { ScreenContainer } from '@/core/components/ScreenContainer';
 import type { MascotPose } from '@/core/components/Mascot';
 
+import { AuthBackdrop } from './AuthBackdrop';
 import { AuthHero } from './AuthHero';
 
 /** Lanza una navegación precedida por la animación de salida (solo en web). */
@@ -81,7 +82,9 @@ export function AuthScaffold({ children, footer, pose = 'wave' }: Props) {
   const footerContent = typeof footer === 'function' ? footer(runTransition) : footer;
 
   return (
-    <View className="flex-1 bg-surface dark:bg-dark-surface">
+    <View className="flex-1 overflow-hidden bg-surface dark:bg-dark-surface">
+      {/* En oscuro, el degradado azul del hero de la web queda fijo detrás del contenido. */}
+      <AuthBackdrop />
       <Animated.View
         style={{
           flex: 1,
@@ -93,7 +96,7 @@ export function AuthScaffold({ children, footer, pose = 'wave' }: Props) {
         <ScreenContainer
           scrollable
           padded={false}
-          contentClassName="bg-surface dark:bg-dark-surface"
+          transparent
           scrollProps={{ contentContainerStyle: { paddingBottom: 0 } }}>
           <View className="mx-auto w-full max-w-[420px] flex-1 px-6 pb-8 pt-1">
             <AuthHero pose={pose} replayKey={replayKey} />
