@@ -238,6 +238,8 @@ export const es = {
     workloadClear: 'Tu carga de trabajo está saludable. ¡Sigue así!',
     upNext: 'A continuación',
     noUpNext: '¡Estás al día!',
+    accomplishedAll: '¡Todas tus tareas están completadas!',
+    completionRate: '{{percent}}% completado de {{total}} tareas',
     completedStat: 'Completadas',
     completedCaption: 'Entre trabajo y vida personal',
     delegated: 'Delegadas',

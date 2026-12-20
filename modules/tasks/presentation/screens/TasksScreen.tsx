@@ -1,34 +1,117 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import Animated, { FadeInUp } from 'react-native-reanimated';
 
 import { Button } from '@/core/components/Button';
 import { Card } from '@/core/components/Card';
+import { ConfirmDialog } from '@/core/components/ConfirmDialog';
 import { Header } from '@/core/components/Header';
 import { ScreenContainer } from '@/core/components/ScreenContainer';
 import { registerScreenRefresher } from '@/core/state/screenRefresh';
+import { palette } from '@/core/theme/palette';
 import { useResolvedColorScheme } from '@/core/theme/useThemeSync';
 import type { Task } from '@/modules/tasks/domain/entities';
+import { useTaskActions } from '@/modules/tasks/presentation/hooks/useTaskActions';
 import { useTasks } from '@/modules/tasks/presentation/hooks';
-import { CreateTaskModal } from '@/modules/tasks/presentation/components';
+import { CreateTaskModal, EditTaskModal, TaskListItem } from '@/modules/tasks/presentation/components';
 
 const pad = (value: number) => `${value}`.padStart(2, '0');
 
 const toDayKey = (date: Date) =>
   `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
-const parseDay = (value: string) => {
-  const day = value.slice(0, 10);
-  const parsed = new Date(`${day}T00:00:00`);
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
+type IoniconName = ComponentProps<typeof Ionicons>['name'];
+
+type StatCardProps = {
+  label: string;
+  caption: string;
+  value: number;
+  total: number;
+  icon: IoniconName;
+  iconColor: string;
+  /** Pinta su proporción sobre el total de tareas (rail bajo el contador). */
+  fillClassName: string;
 };
 
+function StatCard({
+  label,
+  caption,
+  value,
+  total,
+  icon,
+  iconColor,
+  fillClassName,
+}: StatCardProps) {
+  const share = total > 0 ? Math.min(100, Math.round((value / total) * 100)) : 0;
+
+  return (
+    <Card className="flex-1 gap-2.5">
+      <View className="flex-row items-center justify-between gap-2">
+        <Text className="text-[11px] font-bold uppercase tracking-[1.2px] text-muted dark:text-dark-muted">
+          {label}
+        </Text>
+        <View className="h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-soft dark:bg-dark-surface-strong">
+          <Ionicons name={icon} size={14} color={iconColor} />
+        </View>
+      </View>
+      <Text
+        className="text-3xl font-extrabold leading-9 tracking-tight text-ink dark:text-dark-ink"
+        style={{ fontVariant: ['tabular-nums'] }}>
+        {value}
+      </Text>
+      <Text className="text-[11px] leading-4 text-slate-500 dark:text-slate-400">{caption}</Text>
+      <View className="h-1 w-full overflow-hidden rounded-full bg-surface-soft dark:bg-dark-surface-strong">
+        <View
+          className={`h-full rounded-full ${fillClassName}`}
+          style={{ width: `${share}%` }}
+        />
+      </View>
+    </Card>
+  );
+}
+
 export function TasksScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const isDark = useResolvedColorScheme() === 'dark';
   const { tasks, isLoading, error, loadTasks } = useTasks();
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
+  const [deletingTask, setDeletingTask] = useState<Task | null>(null);
+  const { completeTask, deleteTask, updateTask } = useTaskActions();
+
+  const handleToggleComplete = useCallback(
+    async (id: string) => {
+      const current = tasks.find((task) => task.id === id);
+      if (!current) return;
+
+      if (current.status === 'completed') {
+        await updateTask(id, { status: 'pending' });
+        return;
+      }
+
+      await completeTask(id);
+    },
+    [tasks, completeTask, updateTask],
+  );
+
+  const handleEditTask = useCallback((id: string) => {
+    setEditingTaskId(id);
+    setShowEditModal(true);
+  }, []);
+
+  const handleRequestDelete = useCallback((id: string) => {
+    const task = tasks.find((candidate) => candidate.id === id) ?? null;
+    setDeletingTask(task);
+  }, [tasks]);
+
+  const handleConfirmDelete = useCallback(async () => {
+    if (!deletingTask) return;
+    await deleteTask(deletingTask.id);
+    setDeletingTask(null);
+  }, [deletingTask, deleteTask]);
 
   // Same pattern as CreateTaskModal's onSuccess: expose this screen's refresh
   // so the assistant can invoke it right after saving a task.
@@ -72,32 +155,6 @@ export function TasksScreen() {
     () => tasks.filter((task) => task.status !== 'completed').slice(0, 5),
     [tasks],
   );
-
-  const getPriorityLabel = (priority: Task['priority']) => t(`tasks.${priority}`);
-
-  const getStatusLabel = (status: Task['status']) =>
-    status === 'in_progress' ? t('tasks.inProgress') : t(`tasks.${status}`);
-
-  const getDueDateLabel = (dueDate?: string) => {
-    if (!dueDate) return t('tasks.noDueDate');
-
-    const date = parseDay(dueDate);
-    if (!date) return dueDate;
-
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-
-    if (date.getTime() === today.getTime()) return t('tasks.today');
-    if (date.getTime() === tomorrow.getTime()) return t('tasks.tomorrow');
-
-    return date.toLocaleDateString(i18n.language.startsWith('es') ? 'es-ES' : 'en-US', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
-  };
 
   let content;
 
@@ -154,102 +211,127 @@ export function TasksScreen() {
       </ScreenContainer>
     );
   } else {
+    const totalTasks = tasks.length;
+    const completedShare = totalTasks > 0 ? Math.round((stats.completedCount / totalTasks) * 100) : 0;
+    const isAccomplished = totalTasks > 0 && stats.completedCount === totalTasks;
+
     content = (
       <ScreenContainer scrollable contentClassName="gap-4 mb-8">
         <Header title={t('tasks.title')} subtitle={t('tasks.subtitle')} />
 
         <Card className="gap-4">
-          <View className="flex-row items-center justify-between gap-3">
-            <View className="flex-1">
-              <Text className="text-sm font-medium text-muted dark:text-dark-muted">
-                {t('tasks.executionPulse')}
-              </Text>
-              <Text className="mt-1 text-3xl font-bold text-ink dark:text-dark-ink">
-                {t('tasks.highImpact', { count: stats.highPriorityCount })}
-              </Text>
-            </View>
-            {stats.dueSoonCount > 0 ? (
-              <View className="rounded-full bg-amber-100 px-3 py-2 dark:bg-amber-900/30">
-                <Text className="text-sm font-semibold text-amber-700 dark:text-amber-300">
-                  {t('tasks.dueSoonCount', { count: stats.dueSoonCount })}
+          <Animated.View entering={FadeInUp.delay(60).duration(260).springify().damping(20)}>
+            <View className="flex-row items-center justify-between gap-3">
+              <View className="flex-1">
+                <View className="flex-row items-center gap-2">
+                  <View className="h-5 w-5 items-center justify-center rounded-full bg-brand-50 dark:bg-brand-500/15">
+                    <Ionicons
+                      name="trending-up-outline"
+                      size={12}
+                      color={isDark ? palette.dark.brand400 : palette.light.brand600}
+                    />
+                  </View>
+                  <Text className="text-[11px] font-bold uppercase tracking-[1.2px] text-muted dark:text-dark-muted">
+                    {t('tasks.executionPulse')}
+                  </Text>
+                </View>
+                <Text
+                  className="mt-1.5 text-2xl font-extrabold leading-7 tracking-tight text-ink dark:text-dark-ink"
+                  style={{ fontVariant: ['tabular-nums'] }}>
+                  {t('tasks.highImpact', { count: stats.highPriorityCount })}
                 </Text>
               </View>
-            ) : null}
+              {stats.dueSoonCount > 0 ? (
+                <View className="items-end rounded-2xl border border-amber-200 bg-amber-50 px-2.5 py-1.5 dark:border-amber-500/30 dark:bg-amber-500/15">
+                  <Text className="text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                    {t('tasks.dueSoonCount', { count: stats.dueSoonCount })}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+          </Animated.View>
+
+          <View className="h-1.5 w-full overflow-hidden rounded-full bg-surface-soft dark:bg-dark-surface-strong">
+            <View
+              className="h-full rounded-full bg-brand-500 dark:bg-brand-400"
+              style={{ width: `${totalTasks > 0 ? Math.min(100, completedShare) : 0}%` }}
+            />
           </View>
-          <Text className="text-base leading-6 text-slate-600 dark:text-slate-400">
-            {stats.dueSoonCount > 0
-              ? t('tasks.workloadDueSoon', { count: stats.dueSoonCount })
-              : t('tasks.workloadClear')}
-          </Text>
+
+          <View className="gap-1">
+            <Text className="text-sm leading-5 text-slate-600 dark:text-slate-400">
+              {stats.dueSoonCount > 0
+                ? t('tasks.workloadDueSoon', { count: stats.dueSoonCount })
+                : t('tasks.workloadClear')}
+            </Text>
+            <Text className="text-[11px] text-slate-500 dark:text-slate-400">
+              {isAccomplished
+                ? t('tasks.accomplishedAll')
+                : t('tasks.completionRate', { percent: completedShare, total: totalTasks })}
+            </Text>
+          </View>
         </Card>
 
         <Card className="gap-3">
-          <Text className="text-lg font-semibold text-ink dark:text-dark-ink">
-            {t('tasks.upNext')}
-          </Text>
+          <Animated.View entering={FadeInUp.delay(120).duration(260).springify().damping(20)}>
+            <View className="flex-row items-center justify-between gap-2">
+              <View className="flex-row items-center gap-2">
+                <Ionicons
+                  name="list-outline"
+                  size={18}
+                  color={isDark ? palette.dark.brand400 : palette.light.brand600}
+                />
+                <Text className="text-lg font-semibold text-ink dark:text-dark-ink">
+                  {t('tasks.upNext')}
+                </Text>
+              </View>
+              <View className="min-w-[24px] items-center rounded-full bg-surface-soft px-2 py-0.5 dark:bg-dark-surface-strong">
+                <Text
+                  className="text-[11px] font-bold text-muted dark:text-dark-muted"
+                  style={{ fontVariant: ['tabular-nums'] }}>
+                  {upNext.length}
+                </Text>
+              </View>
+            </View>
+          </Animated.View>
           {upNext.length === 0 ? (
             <Text className="text-sm leading-6 text-muted dark:text-dark-muted">
               {t('tasks.noUpNext')}
             </Text>
           ) : (
-            upNext.map((task) => (
-              <View
-                key={task.id}
-                className="flex-row items-center justify-between rounded-3xl border border-border bg-surface-soft px-4 py-4 dark:border-dark-border dark:bg-dark-surface shadow-sm">
-                <View className="flex-row items-center flex-1 pr-3">
-                  <View className="h-11 w-11 items-center justify-center rounded-2xl bg-brand-50 dark:bg-brand-500/15 mr-3.5">
-                    <Ionicons name="checkbox-outline" size={20} color="#2563eb" />
-                  </View>
-                  <View className="flex-1">
-                    <Text className="text-base font-bold text-ink dark:text-dark-ink">
-                      {task.title}
-                    </Text>
-                    <View className="mt-1 flex-row items-center gap-2">
-                      <Text className="text-xs text-muted dark:text-dark-muted">
-                        {getStatusLabel(task.status)}
-                      </Text>
-                      <Text className="text-xs text-muted dark:text-dark-muted">
-                        ·
-                      </Text>
-                      <Text className="text-xs text-brand-600 dark:text-brand-400 font-medium">
-                        {getDueDateLabel(task.dueDate)}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-                <View className="rounded-full bg-surface-soft dark:bg-dark-card border border-border dark:border-dark-border px-3 py-1">
-                  <Text className="text-[10px] font-bold uppercase tracking-wider text-muted dark:text-dark-muted">
-                    {getPriorityLabel(task.priority)}
-                  </Text>
-                </View>
-              </View>
-            ))
+            <View>
+              {upNext.map((task) => (
+                <TaskListItem
+                  key={task.id}
+                  task={task}
+                  onToggleComplete={handleToggleComplete}
+                  onEdit={handleEditTask}
+                  onDelete={handleRequestDelete}
+                />
+              ))}
+            </View>
           )}
         </Card>
 
         <View className="flex-row gap-3">
-          <Card className="flex-1 gap-1">
-            <Text className="text-sm font-medium text-muted dark:text-dark-muted">
-              {t('tasks.completedStat')}
-            </Text>
-            <Text className="text-2xl font-bold text-ink dark:text-dark-ink">
-              {stats.completedCount}
-            </Text>
-            <Text className="text-sm text-slate-600 dark:text-slate-400">
-              {t('tasks.completedCaption')}
-            </Text>
-          </Card>
-          <Card className="flex-1 gap-1">
-            <Text className="text-sm font-medium text-muted dark:text-dark-muted">
-              {t('tasks.pending')}
-            </Text>
-            <Text className="text-2xl font-bold text-ink dark:text-dark-ink">
-              {stats.pendingCount}
-            </Text>
-            <Text className="text-sm text-slate-600 dark:text-slate-400">
-              {t('tasks.pendingCaption')}
-            </Text>
-          </Card>
+          <StatCard
+            label={t('tasks.completedStat')}
+            caption={t('tasks.completedCaption')}
+            value={stats.completedCount}
+            total={totalTasks}
+            icon="checkmark-circle-outline"
+            iconColor={isDark ? palette.dark.success : palette.light.success}
+            fillClassName="bg-success dark:bg-success-dark"
+          />
+          <StatCard
+            label={t('tasks.pending')}
+            caption={t('tasks.pendingCaption')}
+            value={stats.pendingCount}
+            total={totalTasks}
+            icon="time-outline"
+            iconColor={isDark ? palette.dark.warning : palette.light.warning}
+            fillClassName="bg-warning dark:bg-warning-dark"
+          />
         </View>
       </ScreenContainer>
     );
@@ -262,6 +344,25 @@ export function TasksScreen() {
         visible={showCreateModal}
         onClose={() => setShowCreateModal(false)}
         onSuccess={loadTasks}
+      />
+      <EditTaskModal
+        visible={showEditModal}
+        taskId={editingTaskId}
+        onClose={() => {
+          setShowEditModal(false);
+          setEditingTaskId(null);
+        }}
+        onSuccess={loadTasks}
+      />
+      <ConfirmDialog
+        visible={Boolean(deletingTask)}
+        title={t('tasks.deleteTitle')}
+        message={t('tasks.deleteMessage')}
+        confirmText={t('common.delete')}
+        cancelText={t('common.cancel')}
+        destructive
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeletingTask(null)}
       />
     </>
   );

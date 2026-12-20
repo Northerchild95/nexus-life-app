@@ -234,6 +234,8 @@ export const en = {
     workloadClear: 'Your workload is healthy. Keep up the good work!',
     upNext: 'Up next',
     noUpNext: "You're all caught up!",
+    accomplishedAll: 'All your tasks are complete!',
+    completionRate: '{{percent}}% complete of {{total}} tasks',
     completedStat: 'Completed',
     completedCaption: 'Across work and life',
     delegated: 'Delegated',
