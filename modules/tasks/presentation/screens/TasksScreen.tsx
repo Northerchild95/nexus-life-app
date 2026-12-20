@@ -1,7 +1,7 @@
-import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 import { Button } from '@/core/components/Button';
 import { Card } from '@/core/components/Card';
@@ -27,14 +27,6 @@ export function TasksScreen() {
   const { t, i18n } = useTranslation();
   const isDark = useResolvedColorScheme() === 'dark';
   const { tasks, isLoading, error, loadTasks } = useTasks();
-
-  // Refresh every time the tab regains focus, e.g. after closing the assistant
-  // modal where new tasks may have been created.
-  useFocusEffect(
-    useCallback(() => {
-      void loadTasks();
-    }, [loadTasks]),
-  );
 
   // Same pattern as CreateTaskModal's onSuccess: expose this screen's refresh
   // so the assistant can invoke it right after saving a task.
@@ -187,24 +179,27 @@ export function TasksScreen() {
           upNext.map((task) => (
             <View
               key={task.id}
-              className="rounded-2xl border border-border bg-slate-50 px-4 py-4 dark:border-dark-border dark:bg-dark-card">
-              <View className="flex-row items-center justify-between gap-3">
-                <Text className="flex-1 pr-3 text-base font-semibold text-ink dark:text-dark-ink">
-                  {task.title}
-                </Text>
-                <View className="rounded-full bg-card px-3 py-1 dark:bg-dark-surface-strong">
-                  <Text className="text-xs font-semibold text-muted dark:text-dark-muted">
-                    {getPriorityLabel(task.priority)}
-                  </Text>
+              className="flex-row items-center justify-between rounded-3xl border border-border bg-surface-soft px-4 py-4 dark:border-dark-border dark:bg-dark-surface shadow-sm">
+              <View className="flex-row items-center flex-1 pr-3">
+                <View className="h-11 w-11 items-center justify-center rounded-2xl bg-brand-50 dark:bg-brand-500/15 mr-3.5">
+                  <Ionicons name="checkbox-outline" size={20} color="#2563eb" />
+                </View>
+                <View className="flex-1">
+                  <Text className="text-base font-bold text-ink dark:text-dark-ink">{task.title}</Text>
+                  <View className="mt-1 flex-row items-center gap-2">
+                    <Text className="text-xs text-muted dark:text-dark-muted">
+                      {getStatusLabel(task.status)}
+                    </Text>
+                    <Text className="text-xs text-muted dark:text-dark-muted">·</Text>
+                    <Text className="text-xs text-brand-600 dark:text-brand-400 font-medium">
+                      {getDueDateLabel(task.dueDate)}
+                    </Text>
+                  </View>
                 </View>
               </View>
-              <View className="mt-2 flex-row items-center gap-2">
-                <Text className="text-sm text-slate-600 dark:text-slate-400">
-                  {getStatusLabel(task.status)}
-                </Text>
-                <Text className="text-sm text-slate-400 dark:text-slate-500">·</Text>
-                <Text className="text-sm text-slate-600 dark:text-slate-400">
-                  {getDueDateLabel(task.dueDate)}
+              <View className="rounded-full bg-surface-soft dark:bg-dark-card border border-border dark:border-dark-border px-3 py-1">
+                <Text className="text-[10px] font-bold uppercase tracking-wider text-muted dark:text-dark-muted">
+                  {getPriorityLabel(task.priority)}
                 </Text>
               </View>
             </View>

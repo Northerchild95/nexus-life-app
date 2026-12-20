@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, Modal, Pressable, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 import { Button } from '@/core/components/Button';
 import { Card } from '@/core/components/Card';
@@ -8,6 +9,7 @@ import { Input } from '@/core/components/Input';
 import { createTasksRepository } from '@/modules/tasks/data/repositories';
 import type { Task, TaskPriority } from '@/modules/tasks/domain/entities';
 import { GetTasksUseCase } from '@/modules/tasks/domain/useCases';
+import { useResolvedColorScheme } from '@/core/theme/useThemeSync';
 import { useTaskActions } from '../hooks';
 
 type Props = {
@@ -19,6 +21,7 @@ type Props = {
 
 export function EditTaskModal({ visible, taskId, onClose, onSuccess }: Props) {
   const { t } = useTranslation();
+  const isDark = useResolvedColorScheme() === 'dark';
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('medium');
@@ -86,10 +89,23 @@ export function EditTaskModal({ visible, taskId, onClose, onSuccess }: Props) {
       transparent
       animationType="fade"
       onRequestClose={handleClose}>
-      <Pressable className="flex-1 bg-black/50" onPress={handleClose}>
+      <Pressable className="flex-1 bg-black/60" onPress={handleClose}>
         <Pressable className="flex-1 items-center justify-center p-6" onPress={(e) => e.stopPropagation()}>
-          <Card className="w-full max-w-md gap-4 p-6">
-            <Text className="text-2xl font-bold text-ink dark:text-dark-ink">{t('tasks.editTaskTitle')}</Text>
+          <View className="w-full max-w-md gap-4 p-6 rounded-[32px] border border-border bg-card dark:bg-dark-card dark:border-dark-border shadow-2xl">
+            {/* Header with Title and Close button */}
+            <View className="flex-row items-center justify-between pb-1">
+              <View className="flex-row items-center gap-2.5">
+                <View className="h-9 w-9 items-center justify-center rounded-2xl bg-brand-50 dark:bg-brand-500/15">
+                  <Ionicons name="pencil-outline" size={20} color="#2563eb" />
+                </View>
+                <Text className="text-xl font-bold text-ink dark:text-dark-ink">{t('tasks.editTaskTitle')}</Text>
+              </View>
+              <Pressable
+                onPress={handleClose}
+                className="h-8 w-8 items-center justify-center rounded-full bg-surface-soft dark:bg-dark-surface border border-border dark:border-dark-border">
+                <Ionicons name="close" size={16} color="#5c6c86" />
+              </Pressable>
+            </View>
 
             <Input
               label={t('tasks.titleLabel')}
@@ -106,22 +122,34 @@ export function EditTaskModal({ visible, taskId, onClose, onSuccess }: Props) {
               placeholder={t('tasks.descriptionPlaceholder')}
             />
 
+            {/* Segmented Control Priority */}
             <View className="gap-2">
-              <Text className="text-sm font-medium text-slate-700 dark:text-slate-300">{t('tasks.priorityLabel')}</Text>
-              <View className="flex-row gap-2">
+              <Text className="text-xs font-bold uppercase tracking-[1.2px] text-muted dark:text-dark-muted">
+                {t('tasks.priorityLabel')}
+              </Text>
+              <View className="flex-row rounded-2xl bg-surface-soft dark:bg-dark-surface p-1.5 border border-border dark:border-dark-border gap-1">
                 {(['low', 'medium', 'high'] as TaskPriority[]).map((p) => (
                   <Pressable
                     key={p}
-                    className={`flex-1 rounded-xl border px-4 py-3 ${
-                      priority === p
-                        ? 'border-brand-500 bg-brand-50 dark:border-brand-400 dark:bg-brand-900/30'
-                        : 'border-border bg-card dark:bg-dark-card'
-                    }`}
+                    style={({ pressed }) => [
+                      {
+                        flex: 1,
+                        borderRadius: 12,
+                        paddingVertical: 10,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: priority === p ? (isDark ? '#1e293b' : '#ffffff') : 'transparent',
+                        borderWidth: priority === p ? 1 : 0,
+                        borderColor: isDark ? '#334155' : '#e2e8f0',
+                      },
+                    ]}
                     onPress={() => setPriority(p)}>
                     <Text
-                      className={`text-center text-sm font-semibold ${
-                        priority === p ? 'text-brand-700 dark:text-brand-200' : 'text-slate-700 dark:text-slate-300'
-                      }`}>
+                      style={{
+                        fontSize: 12,
+                        fontWeight: '700',
+                        color: priority === p ? '#2563eb' : (isDark ? '#94a3b8' : '#64748b'),
+                      }}>
                       {p === 'low' ? t('tasks.low') : p === 'medium' ? t('tasks.medium') : t('tasks.high')}
                     </Text>
                   </Pressable>
@@ -129,7 +157,7 @@ export function EditTaskModal({ visible, taskId, onClose, onSuccess }: Props) {
               </View>
             </View>
 
-            <View className="flex-row gap-3 pt-2">
+            <View className="flex-row gap-3 pt-3">
               <View className="flex-1">
                 <Button
                   label={t('common.cancel')}
@@ -146,7 +174,7 @@ export function EditTaskModal({ visible, taskId, onClose, onSuccess }: Props) {
                 />
               </View>
             </View>
-          </Card>
+          </View>
         </Pressable>
       </Pressable>
     </Modal>

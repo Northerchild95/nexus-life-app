@@ -18,14 +18,14 @@ export function useHabits() {
   const getHabitsUseCase = new GetHabitsUseCase(habitsRepository);
 
   const loadHabits = useCallback(async () => {
-    setState({ isLoading: true, error: null, habits: [] });
+    setState((prev) => ({ ...prev, isLoading: true, error: null }));
 
     try {
       const habits = await getHabitsUseCase.execute();
       setState({ isLoading: false, error: null, habits });
     } catch (error) {
       const message = error instanceof Error ? error.message : t('habits.errorLoading');
-      setState({ isLoading: false, error: message, habits: [] });
+      setState((prev) => ({ ...prev, isLoading: false, error: message }));
     }
   }, [getHabitsUseCase, t]);
 

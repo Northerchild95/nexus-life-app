@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, Modal, Pressable, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 import { Button } from '@/core/components/Button';
 import { Card } from '@/core/components/Card';
@@ -91,10 +92,23 @@ export function EditHabitModal({ visible, habitId, onClose, onSuccess }: Props) 
       transparent
       animationType="fade"
       onRequestClose={handleClose}>
-      <Pressable className="flex-1 bg-black/50" onPress={handleClose}>
+      <Pressable className="flex-1 bg-black/60" onPress={handleClose}>
         <Pressable className="flex-1 items-center justify-center p-6" onPress={(e) => e.stopPropagation()}>
-          <Card className="w-full max-w-md gap-4 p-6">
-            <Text className="text-2xl font-bold text-ink dark:text-dark-ink">{t('habits.editHabitTitle')}</Text>
+          <Card className="w-full max-w-md gap-4 p-6 rounded-4xl border border-border dark:border-dark-border shadow-2xl">
+            {/* Header with Title and Close button */}
+            <View className="flex-row items-center justify-between pb-1">
+              <View className="flex-row items-center gap-2.5">
+                <View className="h-9 w-9 items-center justify-center rounded-2xl bg-brand-50 dark:bg-brand-500/15">
+                  <Ionicons name="pencil-outline" size={20} color="#2563eb" />
+                </View>
+                <Text className="text-xl font-bold text-ink dark:text-dark-ink">{t('habits.editHabitTitle')}</Text>
+              </View>
+              <Pressable
+                onPress={handleClose}
+                className="h-8 w-8 items-center justify-center rounded-full bg-surface-soft dark:bg-dark-surface border border-border dark:border-dark-border">
+                <Ionicons name="close" size={16} color="#5c6c86" />
+              </Pressable>
+            </View>
 
             <Input
               label={t('habits.titleLabel')}
@@ -111,21 +125,22 @@ export function EditHabitModal({ visible, habitId, onClose, onSuccess }: Props) 
               placeholder={t('habits.descriptionPlaceholder')}
             />
 
+            {/* Segmented Control Frequency */}
             <View className="gap-2">
-              <Text className="text-sm font-medium text-slate-700 dark:text-slate-300">{t('habits.frequency')}</Text>
-              <View className="flex-row gap-2">
+              <Text className="text-xs font-bold uppercase tracking-[1.2px] text-muted dark:text-dark-muted">{t('habits.frequency')}</Text>
+              <View className="flex-row rounded-2xl bg-surface-soft dark:bg-dark-surface p-1.5 border border-border dark:border-dark-border gap-1">
                 {(['daily', 'weekly', 'monthly'] as HabitFrequency[]).map((f) => (
                   <Pressable
                     key={f}
-                    className={`flex-1 rounded-xl border px-4 py-3 ${
+                    className={`flex-1 rounded-xl py-2.5 items-center justify-center ${
                       frequency === f
-                        ? 'border-emerald-500 bg-emerald-50 dark:border-emerald-400 dark:bg-emerald-900/30'
-                        : 'border-border bg-card dark:bg-dark-card'
+                        ? 'bg-card dark:bg-dark-card shadow-sm border border-border/60 dark:border-dark-border'
+                        : 'bg-transparent'
                     }`}
                     onPress={() => setFrequency(f)}>
                     <Text
-                      className={`text-center text-sm font-semibold ${
-                        frequency === f ? 'text-emerald-700 dark:text-emerald-200' : 'text-slate-700 dark:text-slate-300'
+                      className={`text-xs font-bold ${
+                        frequency === f ? 'text-brand-600 dark:text-brand-400' : 'text-muted dark:text-dark-muted'
                       }`}>
                       {f === 'daily' ? t('habits.daily') : f === 'weekly' ? t('habits.weekly') : t('habits.monthly')}
                     </Text>
@@ -134,14 +149,33 @@ export function EditHabitModal({ visible, habitId, onClose, onSuccess }: Props) 
               </View>
             </View>
 
-            <Input
-              label={t('habits.targetTimes')}
-              value={targetCount}
-              onChangeText={setTargetCount}
-              placeholder="1"
-            />
+            <View className="gap-2">
+              <Input
+                label={t('habits.targetTimes')}
+                value={targetCount}
+                onChangeText={setTargetCount}
+                placeholder="1"
+              />
+              {/* Quick Target Chips */}
+              <View className="flex-row gap-2 pt-1">
+                {['1', '2', '3', '5'].map((num) => (
+                  <Pressable
+                    key={num}
+                    onPress={() => setTargetCount(num)}
+                    className={`px-3 py-1.5 rounded-xl border ${
+                      targetCount === num
+                        ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/15'
+                        : 'border-border dark:border-dark-border bg-surface-soft dark:bg-dark-surface'
+                    }`}>
+                    <Text className={`text-xs font-semibold ${targetCount === num ? 'text-brand-600 dark:text-brand-400' : 'text-muted'}`}>
+                      {num} {num === '1' ? 'vez' : 'veces'}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
 
-            <View className="flex-row gap-3 pt-2">
+            <View className="flex-row gap-3 pt-3">
               <View className="flex-1">
                 <Button
                   label={t('common.cancel')}
@@ -164,3 +198,4 @@ export function EditHabitModal({ visible, habitId, onClose, onSuccess }: Props) 
     </Modal>
   );
 }
+
