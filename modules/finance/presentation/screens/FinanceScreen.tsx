@@ -2,28 +2,176 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View, ActivityIndicator } from 'react-native';
+import Animated, { FadeInUp } from 'react-native-reanimated';
+import * as Haptics from 'expo-haptics';
 
 import { ConfirmDialog } from '@/core/components';
 import { Card } from '@/core/components/Card';
 import { Header } from '@/core/components/Header';
 import { ScreenContainer } from '@/core/components/ScreenContainer';
+import { formatCurrency } from '../utils/formatCurrency';
 import i18n from '@/core/i18n/i18n';
 import { registerScreenRefresher } from '@/core/state/screenRefresh';
-import { EditExpenseModal, ExpenseCharts } from '@/modules/finance/presentation/components';
-import type { ExpenseCategory } from '../../domain/entities';
+import { palette } from '@/core/theme/palette';
+import { useIsDarkMode } from '@/core/theme/useThemeSync';
+import { EditExpenseModal, ExpenseCharts, getCategoryColor } from '@/modules/finance/presentation/components';
 import { useExpenseActions, useExpenses } from '../hooks';
+import type { Expense } from '../../domain/entities';
 
-const CATEGORY_COLORS: Record<ExpenseCategory, string> = {
-  food: '#ef4444',
-  transport: '#3b82f6',
-  entertainment: '#8b5cf6',
-  shopping: '#ec4899',
-  health: '#10b981',
-  bills: '#f59e0b',
-  education: '#06b6d4',
-  other: '#6b7280',
-  custom: '#6366f1',
+const formatDate = (dateString: string) => {
+  const date = new Date(dateString);
+  const locale = i18n.language === 'es' ? 'es-ES' : 'en-US';
+  return date.toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+};
+
+const ExpenseRow = ({
+  expense,
+  index,
+  onVerify,
+  onEdit,
+  onDelete,
+}: {
+  expense: Expense;
+  index: number;
+  onVerify: (id: string, isVerified: boolean) => void;
+  onEdit: (id: string) => void;
+  onDelete: (id: string) => void;
+}) => {
+  const { t } = useTranslation();
+  const rowIsDark = useIsDarkMode();
+  const categoryColor = getCategoryColor(expense.category, rowIsDark);
+  const isVerified = expense.isVerified;
+
+  const rowSuccessColor = rowIsDark ? palette.dark.success : palette.light.success;
+  const rowBrandColor = rowIsDark ? palette.dark.brand300 : palette.light.brand700;
+  const rowDangerColor = rowIsDark ? palette.dark.danger : palette.light.danger;
+
+  const handleVerify = useCallback(() => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    onVerify(expense.id, isVerified);
+  }, [expense.id, isVerified, onVerify]);
+
+  const handleEdit = useCallback(() => {
+    void Haptics.selectionAsync();
+    onEdit(expense.id);
+  }, [expense.id, onEdit]);
+
+  const handleDelete = useCallback(() => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    onDelete(expense.id);
+  }, [expense.id, onDelete]);
+
+  const CATEGORY_ICONS = {
+    food: 'restaurant-outline',
+    transport: 'car-outline',
+    entertainment: 'film-outline',
+    shopping: 'cart-outline',
+    health: 'medkit-outline',
+    bills: 'document-outline',
+    education: 'school-outline',
+    other: 'ellipsis-vertical',
+    custom: 'wallet-outline',
+  } as const;
+
+  return (
+    <Pressable
+      onPress={handleEdit}
+      hitSlop={10}
+      className="overflow-hidden rounded-3xl border bg-card dark:bg-dark-card transition-colors duration-200"
+      style={{ borderLeftWidth: 4, borderLeftColor: categoryColor }}
+    >
+      {({ pressed }) => (
+        <Animated.View
+          entering={FadeInUp.delay(index * 60).duration(240).springify().damping(22)}
+          className="px-5 py-3"
+          style={{ opacity: pressed ? 0.92 : 1 }}>
+          {/* Header row: avatar + title left, actions right */}
+          <View className="flex-row items-start gap-2">
+            <View className="h-10 w-10 items-center justify-center rounded-xl flex-shrink-0" style={{ backgroundColor: categoryColor }}>
+              <Ionicons name={CATEGORY_ICONS[expense.category]} size={18} color="white" />
+            </View>
+
+            <View className="flex-1 min-w-0">
+              <View className="flex-row items-start gap-1.5">
+                <Text className="text-base font-semibold text-ink dark:text-dark-ink">
+                  {expense.title}
+                </Text>
+                {isVerified && <Ionicons name="checkmark-circle" size={14} color={rowSuccessColor} />}
+              </View>
+              <View className="mt-1 flex-row items-center gap-1.5">
+                <View className="h-2 w-2 rounded-full flex-shrink-0" style={{ backgroundColor: categoryColor }} />
+                <Text className="text-sm text-muted dark:text-dark-muted flex-shrink">
+                  {expense.category === 'custom' && expense.customCategory
+                    ? expense.customCategory
+                    : t(`finance.categories.${expense.category}`)}
+                </Text>
+                <View className="h-3 w-px bg-border dark:bg-dark-border flex-shrink-0" />
+                <Text className="text-sm text-muted dark:text-dark-muted flex-shrink-0">
+                  {formatDate(expense.date)}
+                </Text>
+              </View>
+            </View>
+
+            {/* Actions: fila horizontal a la derecha, siempre visibles */}
+            <View className="flex-row items-center gap-2 flex-shrink-0" style={{ maxWidth: 90 }}>
+              <Pressable
+                onPress={handleVerify}
+                hitSlop={6}
+                className="h-8 w-8 items-center justify-center rounded-xl border border-border bg-surface-soft dark:border-dark-border dark:bg-dark-surface">
+                {({ pressed: p }) => (
+                  <Ionicons
+                    name={isVerified ? 'close-circle' : 'checkmark-circle'}
+                    size={14}
+                    style={{ transform: [{ scale: p ? 0.92 : 1 }] }}
+                    color={isVerified ? (rowIsDark ? palette.dark.muted : palette.light.muted) : rowSuccessColor}
+                  />
+                )}
+              </Pressable>
+              <Pressable
+                onPress={handleEdit}
+                hitSlop={6}
+                className="h-8 w-8 items-center justify-center rounded-xl border border-border bg-surface-soft dark:border-dark-border dark:bg-dark-surface">
+                {({ pressed: p }) => (
+                  <Ionicons
+                    name="create"
+                    size={14}
+                    style={{ transform: [{ scale: p ? 0.92 : 1 }] }}
+                    color={rowBrandColor}
+                  />
+                )}
+              </Pressable>
+              <Pressable
+                onPress={handleDelete}
+                hitSlop={6}
+                className="h-8 w-8 items-center justify-center rounded-xl border border-danger/20 bg-danger/10 dark:border-danger-dark/20 dark:bg-danger-dark/15">
+                {({ pressed: p }) => (
+                  <Ionicons
+                    name="trash-outline"
+                    size={14}
+                    style={{ transform: [{ scale: p ? 0.92 : 1 }] }}
+                    color={rowDangerColor}
+                  />
+                )}
+              </Pressable>
+            </View>
+          </View>
+
+          {/* Divider */}
+          <View className="my-1.5 h-px bg-border dark:bg-dark-border" />
+
+          {/* Amount: abajo */}
+          <View className="flex-row items-end gap-0.5">
+            <Text
+              className="text-lg font-bold text-ink dark:text-dark-ink"
+              style={{ fontVariant: ['tabular-nums'] }}>
+              {formatCurrency(expense.amount)}
+            </Text>
+          </View>
+        </Animated.View>
+      )}
+    </Pressable>
+  );
 };
 
 export function FinanceScreen() {
@@ -48,11 +196,8 @@ export function FinanceScreen() {
   const totalSpent = expenses.reduce((sum, expense) => sum + expense.amount, 0);
   const verifiedCount = expenses.filter((e) => e.isVerified).length;
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    const locale = i18n.language === 'es' ? 'es-ES' : 'en-US';
-    return date.toLocaleDateString(locale, { day: 'numeric', month: 'short' });
-  };
+  const isDark = useIsDarkMode();
+  const successColor = isDark ? palette.dark.success : palette.light.success;
 
   const handleDeleteExpense = (id: string) => {
     setExpenseToDelete(id);
@@ -101,18 +246,24 @@ export function FinanceScreen() {
       <Header title={t('finance.title')} subtitle={t('finance.subtitle')} />
 
       <Card variant="ink" className="gap-4">
-        <Text className="text-sm font-medium uppercase tracking-wide text-slate-300">{t('finance.totalSpent')}</Text>
-        <Text className="text-3xl font-bold text-white">${totalSpent.toFixed(2)}</Text>
+        <Text className="text-xs font-semibold uppercase tracking-[0.14em] text-dark-muted">
+          {t('finance.totalSpent')}
+        </Text>
+        <Text
+          className="text-3xl font-bold text-white"
+          style={{ fontVariant: ['tabular-nums'] }}>
+          {formatCurrency(totalSpent)}
+        </Text>
         <View className="flex-row items-center gap-4">
-          <Text className="text-base leading-6 text-slate-400">
+          <Text className="text-sm leading-6 text-dark-muted">
             {expenses.length === 1
               ? t('finance.expenseSingular', { count: expenses.length })
               : t('finance.expensePlural', { count: expenses.length })}
           </Text>
           {verifiedCount > 0 && (
             <View className="flex-row items-center gap-1">
-              <Ionicons name="checkmark-circle" size={16} color="#10b981" />
-              <Text className="text-sm font-medium text-emerald-400">
+              <Ionicons name="checkmark-circle" size={16} color={successColor} />
+              <Text className="text-sm font-medium text-success dark:text-success-dark">
                 {t('finance.verified', { count: verifiedCount })}
               </Text>
             </View>
@@ -123,92 +274,66 @@ export function FinanceScreen() {
       <Card className="gap-3">
         <View className="flex-row items-center justify-between">
           <Text className="text-lg font-semibold text-ink dark:text-dark-ink">{t('finance.recentExpenses')}</Text>
-          <Pressable onPress={refresh}>
-            <Text className="text-sm font-semibold text-brand-700 dark:text-white">{t('finance.refresh')}</Text>
+          <Pressable
+            onPress={refresh}
+            className="rounded-lg px-2 py-1.5 active:bg-surface-strong dark:active:bg-dark-surface-strong">
+            <Text className="text-sm font-semibold text-brand-700 dark:text-brand-300">
+              {t('finance.refresh')}
+            </Text>
           </Pressable>
         </View>
 
         {isLoading && !expenses.length ? (
-          <View className="items-center justify-center py-8">
-            <Text className="text-slate-600 dark:text-slate-400">{t('finance.loadingExpenses')}</Text>
+          <View className="items-center justify-center gap-3 py-10">
+            <ActivityIndicator
+              size="small"
+              color={isDark ? palette.dark.brand400 : palette.light.brand600}
+            />
+            <Text className="text-sm font-medium text-muted dark:text-dark-muted">
+              {t('finance.loadingExpenses')}
+            </Text>
           </View>
         ) : isError ? (
-          <View className="items-center justify-center py-8">
-            <Text className="text-slate-600 dark:text-slate-400">{error || t('finance.errorLoading')}</Text>
+          <View className="items-center justify-center gap-2 py-10">
+            <View className="h-12 w-12 items-center justify-center rounded-full bg-danger/10 dark:bg-danger-dark/15">
+              <Ionicons
+                name="alert-circle-outline"
+                size={22}
+                color={isDark ? palette.dark.danger : palette.light.danger}
+              />
+            </View>
+            <Text className="text-center text-sm font-semibold text-ink dark:text-dark-ink">
+              {error || t('finance.errorLoading')}
+            </Text>
           </View>
         ) : expenses.length === 0 ? (
-          <View className="items-center justify-center py-8">
-            <Text className="text-slate-600 dark:text-slate-400">{t('finance.noExpenses')}</Text>
-            <Text className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+          <View className="items-center justify-center gap-2 py-10">
+            <View className="h-12 w-12 items-center justify-center rounded-full bg-surface-strong dark:bg-dark-surface-strong">
+              <Ionicons
+                name="receipt-outline"
+                size={22}
+                color={isDark ? palette.dark.muted : palette.light.muted}
+              />
+            </View>
+            <Text className="text-center text-sm font-semibold text-ink dark:text-dark-ink">
+              {t('finance.noExpenses')}
+            </Text>
+            <Text className="max-w-[260px] text-center text-xs leading-5 text-muted dark:text-dark-muted">
               {t('finance.noExpensesHint')}
             </Text>
           </View>
         ) : (
           expenses
             .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-            .map((expense) => (
-              <View
+            .map((expense, index) => (
+              <ExpenseRow
                 key={expense.id}
-                className={`overflow-hidden rounded-2xl border ${
-                  expense.isVerified ? 'border-emerald-200 bg-emerald-50' : 'border-border bg-card dark:bg-dark-card'
-                }`}>
-                <View className="flex-row items-center justify-between px-4 py-4">
-                  <View className="flex-1">
-                    <View className="flex-row items-center gap-2">
-                      <Text className="text-base font-semibold text-ink dark:text-dark-ink">{expense.title}</Text>
-                      {expense.isVerified && (
-                        <Ionicons name="checkmark-circle" size={18} color="#10b981" />
-                      )}
-                    </View>
-                    <View className="mt-1 flex-row items-center gap-2">
-                      <Text className="text-sm text-slate-600 dark:text-slate-400">{formatDate(expense.date)}</Text>
-                      <View className="flex-row items-center gap-1">
-                        <View
-                          className="h-2 w-2 rounded-full"
-                          style={{ backgroundColor: CATEGORY_COLORS[expense.category] }}
-                        />
-                        <Text className="text-sm text-slate-600 dark:text-slate-400">
-                          {expense.category === 'custom' && expense.customCategory
-                            ? expense.customCategory
-                            : t(`finance.categories.${expense.category}`)}
-                        </Text>
-                      </View>
-                    </View>
-                  </View>
-                  <Text className="text-base font-bold text-ink dark:text-dark-ink">-${expense.amount.toFixed(2)}</Text>
-                </View>
-                <View className="flex-row border-t border-border px-4 py-2">
-                  <Pressable
-                    onPress={() => handleToggleVerify(expense.id, expense.isVerified)}
-                    className="flex-1 flex-row items-center justify-center gap-2 py-2">
-                    <Ionicons
-                      name={expense.isVerified ? 'close-circle' : 'checkmark-circle'}
-                      size={18}
-                      color={expense.isVerified ? '#6b7280' : '#10b981'}
-                    />
-                    <Text
-                      className={`text-sm font-medium ${
-                        expense.isVerified ? 'text-slate-600 dark:text-slate-400' : 'text-emerald-700 dark:text-emerald-400'
-                      }`}>
-                      {expense.isVerified ? t('finance.unverify') : t('finance.verify')}
-                    </Text>
-                  </Pressable>
-                  <View className="w-px bg-border" />
-                  <Pressable
-                    onPress={() => handleEditExpense(expense.id)}
-                    className="flex-1 flex-row items-center justify-center gap-2 py-2">
-                    <Ionicons name="create" size={18} color="#3b82f6" />
-                    <Text className="text-sm font-medium text-blue-700 dark:text-white">{t('common.edit')}</Text>
-                  </Pressable>
-                  <View className="w-px bg-border" />
-                  <Pressable
-                    onPress={() => handleDeleteExpense(expense.id)}
-                    className="flex-1 flex-row items-center justify-center gap-2 py-2">
-                    <Ionicons name="trash" size={18} color="#ef4444" />
-                    <Text className="text-sm font-medium text-red-700 dark:text-red-400">{t('common.delete')}</Text>
-                  </Pressable>
-                </View>
-              </View>
+                index={index}
+                expense={expense}
+                onVerify={handleToggleVerify}
+                onEdit={handleEditExpense}
+                onDelete={handleDeleteExpense}
+              />
             ))
         )}
       </Card>

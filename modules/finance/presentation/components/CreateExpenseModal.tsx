@@ -132,20 +132,22 @@ export function CreateExpenseModal({ visible, onClose, onSuccess }: Props) {
             />
 
             <View className="gap-2">
-              <Text className="text-sm font-medium text-slate-700 dark:text-slate-300">{t('finance.categoryLabel')}</Text>
+              <Text className="text-sm font-medium text-ink dark:text-dark-ink">{t('finance.categoryLabel')}</Text>
               <View className="flex-row flex-wrap gap-2">
                 {CATEGORY_KEYS.map((cat) => (
                   <Pressable
                     key={cat}
                     className={`rounded-xl border px-3 py-2 ${
                       category === cat
-                        ? 'border-blue-500 bg-blue-50 dark:border-blue-400 dark:bg-blue-900/30'
+                        ? 'border-brand-500 bg-brand-50 dark:border-brand-400 dark:bg-brand-500/25'
                         : 'border-border bg-card dark:bg-dark-card'
                     }`}
                     onPress={() => setCategory(cat)}>
                     <Text
                       className={`text-xs font-semibold ${
-                        category === cat ? 'text-blue-700 dark:text-blue-200' : 'text-slate-700 dark:text-slate-300'
+                        category === cat
+                          ? 'text-brand-700 dark:text-brand-200'
+                          : 'text-muted dark:text-dark-muted'
                       }`}>
                       {t(`finance.categories.${cat}`)}
                     </Text>

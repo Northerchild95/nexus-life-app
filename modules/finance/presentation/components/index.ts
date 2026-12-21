@@ -1,4 +1,4 @@
 export * from './CreateExpenseModal';
 export * from './EditExpenseModal';
-export * from './ExpenseCharts';
+export { ExpenseCharts, getCategoryColor } from './ExpenseCharts';
 
