@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, Platform, View } from 'react-native';
+import { Animated, Easing, Platform, Text, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { palette } from '@/core/theme/palette';
 
-export type MascotPose = 'idle' | 'wave' | 'celebrate';
+export type MascotPose = 'idle' | 'wave' | 'celebrate' | 'focus' | 'rest';
 
 type Props = {
   size?: number;
@@ -34,6 +34,20 @@ const ARMS: Record<MascotPose, { left: string; right: string; leftHand?: Point; 
     leftHand: { cx: 16, cy: 62 },
     rightHand: { cx: 112, cy: 62 },
   },
+  // Enfoque: manos juntas frente al cuerpo, concentrando una chispa.
+  focus: {
+    left: 'M32 88q6 12 20 14',
+    right: 'M88 88q-6 12-20 14',
+    leftHand: { cx: 52, cy: 102 },
+    rightHand: { cx: 68, cy: 102 },
+  },
+  // Descanso: brazos caídos y relax.
+  rest: {
+    left: 'M32 88q-8 6-10 16',
+    right: 'M88 88q8 6 10 16',
+    leftHand: { cx: 22, cy: 104 },
+    rightHand: { cx: 98, cy: 104 },
+  },
 };
 
 // Hombro derecho dentro del viewBox 120x124: pivote del brazo que saluda.
@@ -45,8 +59,10 @@ const VIEW_H = 124;
 /**
  * Mascota de Nexus Life: el mismo robot de la web, dibujado en SVG.
  * - `wave` (Login): saluda meciendo el brazo derecho en ráfagas cortas.
- * - `celebrate` (Register): da dos saltitos alegres con destellos.
- * En ambos casos la entrada es suave y el halo respira.
+ * - `celebrate` (Register / sesión completada): da dos saltitos alegres con destellos.
+ * - `focus` (Modo Enfoque activo): postura zen, ojos cerrados con sonrisa calma, chispa entre las manos y ondas que se expanden.
+ * - `rest` (Modo Enfoque en pausa): ojos cerrados, balanceo corto y "zzz".
+ * En todos los casos la entrada es suave y el halo respira.
  */
 export function Mascot({ size = 80, pose = 'wave', animated = true, replayKey }: Props) {
   const enter = useRef(new Animated.Value(animated ? 0 : 1)).current;
@@ -54,12 +70,25 @@ export function Mascot({ size = 80, pose = 'wave', animated = true, replayKey }:
   const halo = useRef(new Animated.Value(0)).current;
   const waveArm = useRef(new Animated.Value(0.42)).current;
   const sparkle = useRef(new Animated.Value(0)).current;
+  // Ondas de concentración del Modo Enfoque.
+  const rippleA = useRef(new Animated.Value(0)).current;
+  const rippleB = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    if (!animated) return;
+    if (!animated) {
+      bob.setValue(0);
+      halo.setValue(0);
+      sparkle.setValue(0);
+      rippleA.setValue(0);
+      rippleB.setValue(0);
+      return;
+    }
 
     const useNativeDriver = Platform.OS !== 'web';
     enter.setValue(0);
+    sparkle.setValue(0);
+    rippleA.setValue(0);
+    rippleB.setValue(0);
 
     const entrance = Animated.timing(enter, {
       toValue: 1,
@@ -208,6 +237,147 @@ export function Mascot({ size = 80, pose = 'wave', animated = true, replayKey }:
           ]),
         ),
       );
+    } else if (pose === 'focus') {
+      // Enfoque: respiración lenta (4 s) con la chispa pulsando entre las manos.
+      bob.setValue(0);
+      halo.setValue(0);
+      loops.push(
+        Animated.loop(
+          Animated.sequence([
+            Animated.timing(bob, {
+              toValue: 1,
+              duration: 2000,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver,
+            }),
+            Animated.timing(bob, {
+              toValue: 0,
+              duration: 2000,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver,
+            }),
+          ]),
+        ),
+        Animated.loop(
+          Animated.sequence([
+            Animated.timing(halo, {
+              toValue: 1,
+              duration: 2000,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver,
+            }),
+            Animated.timing(halo, {
+              toValue: 0,
+              duration: 2000,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver,
+            }),
+          ]),
+        ),
+        Animated.loop(
+          Animated.sequence([
+            Animated.timing(sparkle, {
+              toValue: 1,
+              duration: 1100,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver,
+            }),
+            Animated.timing(sparkle, {
+              toValue: 0,
+              duration: 1100,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver,
+            }),
+          ]),
+        ),
+        // Dos ondas que nacen de la chispa y se expanden por el cuerpo.
+        Animated.loop(
+          Animated.sequence([
+            Animated.timing(rippleA, {
+              toValue: 1,
+              duration: 2400,
+              easing: Easing.out(Easing.quad),
+              useNativeDriver,
+            }),
+            Animated.timing(rippleA, {
+              toValue: 0,
+              duration: 0,
+              useNativeDriver,
+            }),
+            Animated.delay(1200),
+          ]),
+        ),
+        Animated.loop(
+          Animated.sequence([
+            Animated.delay(1700),
+            Animated.timing(rippleB, {
+              toValue: 1,
+              duration: 2400,
+              easing: Easing.out(Easing.quad),
+              useNativeDriver,
+            }),
+            Animated.timing(rippleB, {
+              toValue: 0,
+              duration: 0,
+              useNativeDriver,
+            }),
+          ]),
+        ),
+      );
+    } else if (pose === 'rest') {
+      // Pausa: balanceo corto con ojos cerrados y "zzz" flotando.
+      bob.setValue(0);
+      halo.setValue(0);
+      loops.push(
+        Animated.loop(
+          Animated.sequence([
+            Animated.timing(bob, {
+              toValue: 1,
+              duration: 2600,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver,
+            }),
+            Animated.timing(bob, {
+              toValue: 0,
+              duration: 2600,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver,
+            }),
+          ]),
+        ),
+        Animated.loop(
+          Animated.sequence([
+            Animated.timing(halo, {
+              toValue: 1,
+              duration: 2600,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver,
+            }),
+            Animated.timing(halo, {
+              toValue: 0,
+              duration: 2600,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver,
+            }),
+          ]),
+        ),
+        Animated.loop(
+          Animated.sequence([
+            Animated.timing(sparkle, {
+              toValue: 1,
+              duration: 1300,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver,
+            }),
+            Animated.timing(sparkle, {
+              toValue: 0,
+              duration: 1300,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver,
+            }),
+          ]),
+        ),
+      );
     } else {
       loops.push(
         Animated.loop(
@@ -253,7 +423,7 @@ export function Mascot({ size = 80, pose = 'wave', animated = true, replayKey }:
       loops.forEach((loop) => loop.stop());
     };
     // `replayKey` solo existe para relanzar la entrada cuando cambia.
-  }, [animated, bob, enter, halo, pose, replayKey, sparkle, waveArm]);
+  }, [animated, bob, enter, halo, pose, replayKey, rippleA, rippleB, sparkle, waveArm]);
 
   const height = Math.round(size * (VIEW_H / VIEW_W));
   const arms = ARMS[pose];
@@ -262,8 +432,28 @@ export function Mascot({ size = 80, pose = 'wave', animated = true, replayKey }:
   const spark = palette.light.brand400;
   const armOverlay = pose === 'wave' && animated;
   const sparkleOverlay = pose === 'celebrate' && animated;
+  const haloOpacityRange =
+    pose === 'celebrate'
+      ? [0.08, 0.2]
+      : pose === 'focus'
+        ? [0.08, 0.22]
+        : pose === 'rest'
+          ? [0.04, 0.1]
+          : [0.07, 0.16];
+  const haloScaleRange =
+    pose === 'celebrate'
+      ? [0.84, 1.08]
+      : pose === 'focus'
+        ? [0.82, 1.06]
+        : pose === 'rest'
+          ? [0.88, 1.02]
+          : [0.86, 1.04];
   const shoulderX = (SHOULDER.x / VIEW_W) * size;
   const shoulderY = (SHOULDER.y / VIEW_H) * height;
+  // Las ondas nacen del pecho del robot (viewBox 60,76): un aura que se expande a su alrededor.
+  const orbX = size * 0.5;
+  const orbY = (76 / VIEW_H) * height;
+  const rippleBox = Math.round(size * 1.12);
 
   return (
     <View style={{ width: size, height }} pointerEvents="none">
@@ -279,19 +469,54 @@ export function Mascot({ size = 80, pose = 'wave', animated = true, replayKey }:
             backgroundColor: accent,
             opacity: halo.interpolate({
               inputRange: [0, 1],
-              outputRange: pose === 'celebrate' ? [0.08, 0.2] : [0.07, 0.16],
+              outputRange: haloOpacityRange,
             }),
             transform: [
               {
                 scale: halo.interpolate({
                   inputRange: [0, 1],
-                  outputRange: pose === 'celebrate' ? [0.84, 1.08] : [0.86, 1.04],
+                  outputRange: haloScaleRange,
                 }),
               },
             ],
           }}
         />
       ) : null}
+
+      {/* Enfoque: ondas que se expanden desde la chispa (detrás del robot) */}
+      {pose === 'focus'
+        ? [rippleA, rippleB].map((ripple, index) => (
+            <Animated.View
+              key={index}
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                left: orbX - rippleBox / 2,
+                top: orbY - rippleBox / 2,
+                width: rippleBox,
+                height: rippleBox,
+                opacity: animated
+                  ? ripple.interpolate({
+                      inputRange: [0, 0.12, 1],
+                      outputRange: [0, 0.65, 0],
+                    })
+                  : index === 0
+                    ? 0.35
+                    : 0,
+                transform: [
+                  {
+                    scale: animated
+                      ? ripple.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1.55] })
+                      : 1,
+                  },
+                ],
+              }}>
+              <Svg width={rippleBox} height={rippleBox} viewBox="0 0 100 100" fill="none">
+                <Circle cx="50" cy="50" r="30" stroke={spark} strokeWidth="3" />
+              </Svg>
+            </Animated.View>
+          ))
+        : null}
 
       <Animated.View
         style={{
@@ -315,10 +540,25 @@ export function Mascot({ size = 80, pose = 'wave', animated = true, replayKey }:
                     },
                     { scale: bob.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }) },
                   ]
-                : [
-                    { translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -3.5] }) },
-                    { rotate: bob.interpolate({ inputRange: [0, 1], outputRange: ['-1.4deg', '1.4deg'] }) },
-                  ],
+                : pose === 'focus'
+                  ? [
+                      { translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -3.2] }) },
+                      { scale: bob.interpolate({ inputRange: [0, 1], outputRange: [0.985, 1.045] }) },
+                    ]
+                  : pose === 'rest'
+                    ? [
+                        { translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -1.5] }) },
+                        {
+                          rotate: bob.interpolate({
+                            inputRange: [0, 1],
+                            outputRange: ['-1deg', '-4deg'],
+                          }),
+                        },
+                      ]
+                    : [
+                        { translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -3.5] }) },
+                        { rotate: bob.interpolate({ inputRange: [0, 1], outputRange: ['-1.4deg', '1.4deg'] }) },
+                      ],
           }}>
           <View style={{ width: size, height }}>
             <Svg width={size} height={height} viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} fill="none">
@@ -329,9 +569,35 @@ export function Mascot({ size = 80, pose = 'wave', animated = true, replayKey }:
               {/* Cabeza */}
               <Rect x="22" y="28" width="76" height="50" rx="20" fill={body} />
               <Rect x="34" y="40" width="52" height="26" rx="13" fill="#ffffff" fillOpacity={0.16} />
-              <Rect x="48" y="47" width="7" height="11" rx="3.5" fill="#ffffff" />
-              <Rect x="65" y="47" width="7" height="11" rx="3.5" fill="#ffffff" />
-              <Rect x="55" y="63" width="10" height="3" rx="1.5" fill="#ffffff" fillOpacity={0.7} />
+              {pose === 'rest' ? (
+                <>
+                  {/* Ojos cerrados y tranquilos */}
+                  <Path d="M47.5 52q4 4 8 0" stroke="#ffffff" strokeWidth={3.2} strokeLinecap="round" />
+                  <Path d="M64.5 52q4 4 8 0" stroke="#ffffff" strokeWidth={3.2} strokeLinecap="round" />
+                </>
+              ) : pose === 'focus' ? (
+                <>
+                  {/* Zen: ojos cerrados con calma, sin gesto de enfado */}
+                  <Path d="M47.5 52q4 3.4 8 0" stroke="#ffffff" strokeWidth={3.2} strokeLinecap="round" />
+                  <Path d="M64.5 52q4 3.4 8 0" stroke="#ffffff" strokeWidth={3.2} strokeLinecap="round" />
+                </>
+              ) : (
+                <>
+                  <Rect x="48" y="47" width="7" height="11" rx="3.5" fill="#ffffff" />
+                  <Rect x="65" y="47" width="7" height="11" rx="3.5" fill="#ffffff" />
+                </>
+              )}
+              {pose === 'focus' ? (
+                <Path
+                  d="M54.5 63q5.5 3.6 11 0"
+                  stroke="#ffffff"
+                  strokeOpacity={0.85}
+                  strokeWidth={2.4}
+                  strokeLinecap="round"
+                />
+              ) : (
+                <Rect x="55" y="63" width="10" height="3" rx="1.5" fill="#ffffff" fillOpacity={0.7} />
+              )}
 
               {/* Cuerpo */}
               <Rect x="32" y="82" width="56" height="26" rx="12" fill={body} />
@@ -420,6 +686,68 @@ export function Mascot({ size = 80, pose = 'wave', animated = true, replayKey }:
                   <Path d="M16 34v6" stroke={spark} strokeWidth={3} strokeLinecap="round" />
                   <Path d="M8 38l4 4" stroke={spark} strokeWidth={3} strokeLinecap="round" />
                 </Svg>
+              </Animated.View>
+            ) : null}
+
+            {/* Enfoque: chispa que pulsa entre las manos */}
+            {pose === 'focus' ? (
+              <Animated.View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  top: 0,
+                  opacity: animated
+                    ? sparkle.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] })
+                    : 0.65,
+                  transform: [
+                    {
+                      scale: animated
+                        ? sparkle.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.12] })
+                        : 1,
+                    },
+                  ],
+                }}>
+                <Svg width={size} height={height} viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} fill="none">
+                  <Circle cx="60" cy="102" r="9" fill={spark} fillOpacity={0.28} />
+                  <Circle cx="60" cy="102" r="4.5" fill={spark} />
+                </Svg>
+              </Animated.View>
+            ) : null}
+
+            {/* Pausa: "zzz" flotando junto a la cabeza */}
+            {pose === 'rest' ? (
+              <Animated.View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  left: size * 0.72,
+                  top: size * 0.02,
+                  opacity: animated
+                    ? sparkle.interpolate({ inputRange: [0, 1], outputRange: [0.25, 1] })
+                    : 0.75,
+                  transform: [
+                    {
+                      translateY: animated
+                        ? sparkle.interpolate({ inputRange: [0, 1], outputRange: [3, -7] })
+                        : 0,
+                    },
+                    {
+                      scale: animated
+                        ? sparkle.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1.08] })
+                        : 1,
+                    },
+                  ],
+                }}>
+                <Text
+                  style={{
+                    fontSize: Math.max(10, Math.round(size * 0.2)),
+                    fontWeight: '800',
+                    letterSpacing: 1,
+                    color: spark,
+                  }}>
+                  zzz
+                </Text>
               </Animated.View>
             ) : null}
           </View>

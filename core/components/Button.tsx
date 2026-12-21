@@ -9,7 +9,7 @@ type Props = {
   onPress: () => void;
   disabled?: boolean;
   loading?: boolean;
-  variant?: 'primary' | 'secondary' | 'tonal' | 'text' | 'destructive';
+  variant?: 'primary' | 'secondary' | 'tonal' | 'text' | 'destructive' | 'success';
   /** Clases opcionales para el contenedor (p. ej. `flex-1` en una fila). */
   className?: string;
 };
@@ -27,16 +27,21 @@ export function Button({
   const isText = variant === 'text';
   const isTonal = variant === 'tonal';
   const isDestructive = variant === 'destructive';
+  const isSuccess = variant === 'success';
   const spinnerColor =
     isPrimary || isDestructive
       ? palette.light.card
-      : isText
+      : isSuccess
         ? isDark
-          ? palette.dark.brand700
-          : palette.light.brand700
-        : isDark
           ? palette.dark.ink
-          : palette.light.ink;
+          : palette.light.card
+        : isText
+          ? isDark
+            ? palette.dark.brand700
+            : palette.light.brand700
+          : isDark
+            ? palette.dark.ink
+            : palette.light.ink;
 
   return (
     <Pressable
@@ -55,6 +60,7 @@ export function Button({
             isTonal && 'bg-brand-50 dark:bg-brand-500/15',
             isText && 'bg-transparent',
             isDestructive && 'bg-danger shadow-lift',
+            isSuccess && 'bg-success shadow-lift dark:bg-success-dark',
             pressed && !disabled && 'opacity-90',
             disabled && 'opacity-60',
           )}>
@@ -69,6 +75,7 @@ export function Button({
                 isTonal && 'text-brand-700 dark:text-brand-300',
                 isText && 'text-brand-700 dark:text-brand-300',
                 isDestructive && 'text-white',
+                isSuccess && 'text-white dark:text-ink',
               )}>
               {label}
             </Text>

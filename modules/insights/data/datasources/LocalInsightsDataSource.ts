@@ -131,55 +131,56 @@ export class LocalInsightsDataSource {
     const habits = await this.habitsRepository.getAll();
     const expenses = await this.expensesRepository.getAll();
 
-    const achievements: Achievement[] = [];
+    const tasksCompleted = tasks.filter((t) => t.status === 'completed').length;
+    const maxHabitCount = habits.reduce((max, h) => Math.max(max, h.currentCount ?? 0), 0);
+    const expensesCount = expenses.length;
+    const verifiedCount = expenses.filter((e) => e.isVerified).length;
 
-    // Achievement: First task completed
-    if (tasks.some((t) => t.status === 'completed')) {
-      achievements.push({
+    // Todos los logros se devuelven siempre; los bloqueados incluyen su progreso
+    // para que la UI pueda mostrar cuánto falta (mismos umbrales que antes).
+    const definitions: Array<Omit<Achievement, 'unlocked'> & { target: number; current: number }> = [
+      {
         id: 'first_task',
         title: i18n.t('insights.achievement.firstTaskTitle'),
         description: i18n.t('insights.achievement.firstTaskDescription'),
         icon: 'checkmark-circle',
-        unlocked: true,
-      });
-    }
-
-    // Achievement: Habit streak
-    const habitWithStreak = habits.find((h) => h.currentCount >= 3);
-    if (habitWithStreak) {
-      achievements.push({
+        target: 1,
+        current: tasksCompleted,
+      },
+      {
         id: 'habit_streak',
         title: i18n.t('insights.achievement.habitStreakTitle'),
         description: i18n.t('insights.achievement.habitStreakDescription'),
         icon: 'flame',
-        unlocked: true,
-      });
-    }
-
-    // Achievement: Financial tracker
-    if (expenses.length >= 5) {
-      achievements.push({
+        target: 3,
+        current: maxHabitCount,
+      },
+      {
         id: 'financial_tracker',
         title: i18n.t('insights.achievement.financialTrackerTitle'),
         description: i18n.t('insights.achievement.financialTrackerDescription'),
         icon: 'wallet',
-        unlocked: true,
-      });
-    }
-
-    // Achievement: Verified expenses
-    const verifiedCount = expenses.filter((e) => e.isVerified).length;
-    if (verifiedCount >= 3) {
-      achievements.push({
+        target: 5,
+        current: expensesCount,
+      },
+      {
         id: 'verified_expenses',
         title: i18n.t('insights.achievement.verifiedExpensesTitle'),
         description: i18n.t('insights.achievement.verifiedExpensesDescription'),
         icon: 'checkmark-done',
-        unlocked: true,
-      });
-    }
+        target: 3,
+        current: verifiedCount,
+      },
+    ];
 
-    return achievements;
+    return definitions.map(({ target, current, ...achievement }) => {
+      const clamped = Math.min(current, target);
+      return {
+        ...achievement,
+        unlocked: current >= target,
+        progress: { current: clamped, total: target },
+      };
+    });
   }
 
   async getWeeklyTrends(weeks: number): Promise<Insight['weeklyTrends']> {

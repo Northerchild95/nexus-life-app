@@ -1,10 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useIsFocused, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
+  Animated,
+  BackHandler,
+  Easing,
   FlatList,
   Keyboard,
   KeyboardAvoidingView,
@@ -13,13 +16,17 @@ import {
   ScrollView,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ConfirmDialog } from '@/core/components/ConfirmDialog';
+import { Mascot } from '@/core/components/Mascot';
+import { useReducedMotion } from '@/core/hooks/useReducedMotion';
 import type { RootStackParamList } from '@/core/navigation/types';
 import { refreshRegisteredScreens } from '@/core/state/screenRefresh';
+import { palette } from '@/core/theme/palette';
 import { useResolvedColorScheme } from '@/core/theme/useThemeSync';
 import { cn } from '@/core/utils/cn';
 import type {
@@ -109,6 +116,9 @@ function MessageBubble({
 export function AssistantScreen() {
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const isFocused = useIsFocused();
+  const reduceMotion = useReducedMotion();
+  const { height: screenHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const isDark = useResolvedColorScheme() === 'dark';
 
@@ -292,13 +302,72 @@ export function AssistantScreen() {
     setIsClearDialogVisible(false);
   };
 
-  const handleClose = () => {
+  // Transición propia de entrada/salida: la hoja del asistente sube y baja
+  // sobre Inicio (como un modal), así cerrar no se siente como una recarga.
+  const transition = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  const closingRef = useRef(false);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      transition.setValue(1);
+      return;
+    }
+
+    transition.setValue(0);
+    const animation = Animated.timing(transition, {
+      toValue: 1,
+      duration: 300,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: Platform.OS !== 'web',
+    });
+    animation.start();
+
+    return () => animation.stop();
+  }, [reduceMotion, transition]);
+
+  const handleClose = useCallback(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
     Keyboard.dismiss();
-    // Safety net: refresh any screen showing persisted data when the modal
-    // closes, even if the save happened a moment ago.
-    void refreshRegisteredScreens();
-    navigation.goBack();
-  };
+
+    const finish = () => {
+      // Safety net: refresh any screen showing persisted data when the modal
+      // closes, even if the save happened a moment ago.
+      void refreshRegisteredScreens();
+      navigation.goBack();
+    };
+
+    if (reduceMotion) {
+      finish();
+      return;
+    }
+
+    Animated.timing(transition, {
+      toValue: 0,
+      duration: 260,
+      easing: Easing.inOut(Easing.cubic),
+      useNativeDriver: Platform.OS !== 'web',
+    }).start(({ finished }) => {
+      if (finished) {
+        finish();
+      } else {
+        closingRef.current = false;
+      }
+    });
+  }, [navigation, reduceMotion, transition]);
+
+  // Botón físico de Android: cerrar con la misma animación.
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (isClearDialogVisible) return false;
+      handleClose();
+      return true;
+    });
+
+    return () => subscription.remove();
+  }, [handleClose, isClearDialogVisible]);
 
   useEffect(() => {
     const showListener = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
@@ -321,26 +390,38 @@ export function AssistantScreen() {
   );
 
   return (
-    <SafeAreaView
-      className="flex-1 bg-surface dark:bg-dark-surface"
-      edges={['top', 'left', 'right']}>
+    <Animated.View
+      className="flex-1"
+      style={{
+        transform: [
+          {
+            translateY: transition.interpolate({
+              inputRange: [0, 1],
+              outputRange: [screenHeight, 0],
+            }),
+          },
+        ],
+      }}>
+      <SafeAreaView
+        className="flex-1 bg-surface dark:bg-dark-surface"
+        edges={['top', 'left', 'right']}>
       <KeyboardAvoidingView
         className="flex-1"
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View className="relative z-10 border-b border-border/70 px-5 pb-4 pt-3 dark:border-dark-border">
           <View className="flex-row items-center gap-3">
-            <View className="h-11 w-11 items-center justify-center rounded-2xl bg-brand-600">
-              <Ionicons name="sparkles" size={22} color="#ffffff" />
-            </View>
-            <View className="flex-1 gap-0.5">
+            <View className="flex-1 flex-row items-center gap-2.5">
+              <View className="h-11 w-11 items-center justify-center rounded-2xl bg-brand-50 dark:bg-brand-500/15">
+                <Mascot
+                  pose="wave"
+                  size={36}
+                  animated={!reduceMotion && isFocused}
+                  replayKey={isFocused ? 'focused' : 'blurred'}
+                />
+              </View>
               <Text
-                className="text-lg font-bold text-ink dark:text-dark-ink"
-                numberOfLines={1}>
-                {t('assistant.title')}
-              </Text>
-              <Text
-                className="text-xs text-muted dark:text-dark-muted"
-                numberOfLines={1}>
+                className="flex-1 text-xs leading-4 text-muted dark:text-dark-muted"
+                numberOfLines={2}>
                 {t('assistant.subtitle')}
               </Text>
             </View>
@@ -351,17 +432,25 @@ export function AssistantScreen() {
                 disabled={messages.length === 0 || isHistoryLoading}
                 onPress={() => setIsClearDialogVisible(true)}
                 className={cn(
-                  'h-10 w-10 items-center justify-center rounded-full border border-border bg-white dark:border-dark-border dark:bg-dark-card',
+                  'h-10 w-10 items-center justify-center rounded-full border border-border bg-card dark:border-dark-border dark:bg-dark-card',
                   (messages.length === 0 || isHistoryLoading) && 'opacity-40',
                 )}>
-                <Ionicons name="trash-outline" size={18} color={isDark ? '#94a3b8' : '#5c6c86'} />
+                <Ionicons
+                  name="trash-outline"
+                  size={18}
+                  color={isDark ? palette.dark.muted : palette.light.muted}
+                />
               </Pressable>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('assistant.close')}
                 onPress={handleClose}
-                className="h-10 w-10 items-center justify-center rounded-full border border-border bg-white dark:border-dark-border dark:bg-dark-card">
-                <Ionicons name="close" size={20} color={isDark ? '#edf2fa' : '#0f172a'} />
+                className="h-10 w-10 items-center justify-center rounded-full border border-border bg-card dark:border-dark-border dark:bg-dark-card">
+                <Ionicons
+                  name="close"
+                  size={20}
+                  color={isDark ? palette.dark.ink : palette.light.ink}
+                />
               </Pressable>
             </View>
           </View>
@@ -492,6 +581,7 @@ export function AssistantScreen() {
         onCancel={() => setIsClearDialogVisible(false)}
         destructive
       />
-    </SafeAreaView>
+      </SafeAreaView>
+    </Animated.View>
   );
 }

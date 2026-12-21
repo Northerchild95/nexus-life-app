@@ -63,13 +63,12 @@ export function AppNavigator() {
             name="Assistant"
             component={AssistantScreen}
             options={{
-              // Full-screen presentation prevents tab header icons from
-              // showing behind the assistant close button on the dimmed
-              // background of a regular modal.
-              presentation: 'fullScreenModal',
-              animation: 'slide_from_bottom',
+              // Modal transparente sin animación nativa: la entrada y el
+              // cierre los anima la propia pantalla sobre Inicio, sin destellos.
+              presentation: 'transparentModal',
+              animation: 'none',
               contentStyle: {
-                backgroundColor: isDark ? palette.dark.surface : palette.light.surface,
+                backgroundColor: 'transparent',
               },
             }}
           />

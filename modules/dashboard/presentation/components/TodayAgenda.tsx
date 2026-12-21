@@ -1,23 +1,26 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { NavigationProp } from '@react-navigation/native';
 import { useNavigation } from '@react-navigation/native';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Animated, Modal, Platform, Pressable, Text, View } from 'react-native';
 
 import { Button } from '@/core/components/Button';
+import { useReducedMotion } from '@/core/hooks/useReducedMotion';
 import type { MainTabParamList } from '@/core/navigation/types';
 import { palette } from '@/core/theme/palette';
 import { useIsDarkMode } from '@/core/theme/useThemeSync';
 import { cn } from '@/core/utils/cn';
 import type { DashboardAgendaItem } from '@/modules/dashboard/domain/entities';
 
+type CompleteHandler = (id: string) => Promise<boolean | void> | boolean | void;
+
 type Props = {
   items: DashboardAgendaItem[];
-  onCompleteTask?: (id: string) => void;
+  onCompleteTask?: CompleteHandler;
   onDeleteTask?: (id: string) => void;
   onEditTask?: (id: string) => void;
-  onCompleteHabit?: (id: string) => void;
+  onCompleteHabit?: CompleteHandler;
   onDeleteHabit?: (id: string) => void;
   onEditHabit?: (id: string) => void;
   onCreateTask?: () => void;
@@ -129,6 +132,83 @@ const getTaskDueStyle = (item: DashboardAgendaItem) => {
   }
 };
 
+type CheckControlProps = {
+  done: boolean;
+  pending?: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+  accessibilityLabel: string;
+  accessibilityRole?: 'checkbox' | 'button';
+  doneCheckColor: string;
+};
+
+/** Círculo de completado con animación de check y pulso al marcar. */
+function CheckControl({
+  done,
+  pending = false,
+  disabled = false,
+  onPress,
+  accessibilityLabel,
+  accessibilityRole = 'checkbox',
+  doneCheckColor,
+}: CheckControlProps) {
+  const reduceMotion = useReducedMotion();
+  const animation = useRef(new Animated.Value(done ? 1 : 0)).current;
+  const previousDone = useRef(done);
+
+  useEffect(() => {
+    if (done === previousDone.current) return;
+    previousDone.current = done;
+
+    if (done && !reduceMotion) {
+      animation.setValue(0);
+      Animated.spring(animation, {
+        toValue: 1,
+        friction: 4,
+        tension: 140,
+        useNativeDriver: Platform.OS !== 'web',
+      }).start();
+      return;
+    }
+
+    animation.setValue(done ? 1 : 0);
+  }, [done, reduceMotion, animation]);
+
+  const scale = animation.interpolate({
+    inputRange: [0, 0.6, 1],
+    outputRange: [0.55, 1.15, 1],
+  });
+
+  return (
+    <Pressable
+      accessibilityRole={accessibilityRole}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ checked: done, disabled: disabled || pending, busy: pending }}
+      disabled={disabled || pending}
+      onPress={onPress}
+      className="h-11 w-11 items-center justify-center">
+      {({ pressed }) => (
+        <Animated.View style={{ transform: [{ scale: done ? scale : 1 }] }}>
+          <View
+            className={cn(
+              'h-[26px] w-[26px] items-center justify-center rounded-full border-2',
+              done
+                ? 'border-success bg-success dark:border-success-dark dark:bg-success-dark'
+                : 'border-border bg-card dark:border-dark-border dark:bg-dark-card',
+              pressed && 'opacity-60',
+            )}>
+            {done ? (
+              <Animated.View style={{ opacity: animation }}>
+                <Ionicons name="checkmark" size={16} color={doneCheckColor} />
+              </Animated.View>
+            ) : null}
+          </View>
+        </Animated.View>
+      )}
+    </Pressable>
+  );
+}
+
 export function TodayAgenda({
   items,
   onCompleteTask,
@@ -144,6 +224,8 @@ export function TodayAgenda({
   const navigation = useNavigation<NavigationProp<MainTabParamList>>();
   const isDark = useIsDarkMode();
   const [menuItem, setMenuItem] = useState<DashboardAgendaItem | null>(null);
+  const [pendingIds, setPendingIds] = useState<string[]>([]);
+  const [completedIds, setCompletedIds] = useState<string[]>([]);
 
   const brandColor = isDark ? palette.dark.brand300 : palette.light.brand700;
   const mutedColor = isDark ? palette.dark.muted : palette.light.muted;
@@ -153,6 +235,29 @@ export function TodayAgenda({
   const habits = items.filter((item) => item.type === 'habit');
 
   const closeMenu = () => setMenuItem(null);
+
+  /**
+   * Check optimista: pinta el check al instante, espera la acción real y
+   * revierte si falla (el handler devuelve `false` o lanza).
+   */
+  const runComplete = async (item: DashboardAgendaItem, handler?: CompleteHandler) => {
+    if (!handler) return;
+    if (pendingIds.includes(item.id) || completedIds.includes(item.id)) return;
+
+    setPendingIds((prev) => [...prev, item.id]);
+    setCompletedIds((prev) => [...prev, item.id]);
+
+    try {
+      const result = await handler(item.id);
+      if (result === false) {
+        setCompletedIds((prev) => prev.filter((id) => id !== item.id));
+      }
+    } catch {
+      setCompletedIds((prev) => prev.filter((id) => id !== item.id));
+    } finally {
+      setPendingIds((prev) => prev.filter((id) => id !== item.id));
+    }
+  };
 
   const handleMenuEdit = () => {
     const item = menuItem;
@@ -238,21 +343,13 @@ export function TodayAgenda({
     return (
       <View key={`task-${item.id}`}>
         <View className="flex-row items-center px-2">
-          <Pressable
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: false }}
+          <CheckControl
+            done={completedIds.includes(item.id)}
+            pending={pendingIds.includes(item.id)}
+            onPress={() => void runComplete(item, onCompleteTask)}
             accessibilityLabel={t('dashboard.agenda.completeTask', { title: item.title })}
-            onPress={() => onCompleteTask?.(item.id)}
-            className="h-11 w-11 items-center justify-center">
-            {({ pressed }) => (
-              <View
-                className={cn(
-                  'h-[26px] w-[26px] items-center justify-center rounded-full border-2 border-border bg-card dark:border-dark-border dark:bg-dark-card',
-                  pressed && 'opacity-60',
-                )}
-              />
-            )}
-          </Pressable>
+            doneCheckColor={doneCheckColor}
+          />
 
           <View className="flex-1 py-2.5 pr-1">
             <Text
@@ -312,28 +409,20 @@ export function TodayAgenda({
     return (
       <View key={`habit-${item.id}`}>
         <View className="flex-row items-center px-2">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('dashboard.agenda.completeHabit', { title: item.title })}
-            accessibilityState={{ disabled: isDone }}
+          <CheckControl
+            done={
+              isDone ||
+              (completedIds.includes(item.id) &&
+                Boolean(progress) &&
+                (progress?.current ?? 0) + 1 >= (progress?.total ?? 0))
+            }
+            pending={pendingIds.includes(item.id)}
             disabled={isDone}
-            onPress={() => onCompleteHabit?.(item.id)}
-            className="h-11 w-11 items-center justify-center">
-            {({ pressed }) => (
-              <View
-                className={cn(
-                  'h-[26px] w-[26px] items-center justify-center rounded-full border-2',
-                  isDone
-                    ? 'border-success bg-success dark:border-success-dark dark:bg-success-dark'
-                    : 'border-border bg-card dark:border-dark-border dark:bg-dark-card',
-                  pressed && 'opacity-60',
-                )}>
-                {isDone ? (
-                  <Ionicons name="checkmark" size={16} color={doneCheckColor} />
-                ) : null}
-              </View>
-            )}
-          </Pressable>
+            onPress={() => void runComplete(item, onCompleteHabit)}
+            accessibilityLabel={t('dashboard.agenda.completeHabit', { title: item.title })}
+            accessibilityRole="button"
+            doneCheckColor={doneCheckColor}
+          />
 
           <View className="flex-1 py-2.5 pr-1">
             <Text

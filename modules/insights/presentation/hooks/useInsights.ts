@@ -12,7 +12,7 @@ type State = {
   insight: Insight | null;
 };
 
-export function useInsights() {
+export function useInsights(refreshKey = 0) {
   const { t, i18n } = useTranslation();
   const [state, setState] = useState<State>({ isLoading: true, error: null, insight: null });
 
@@ -39,7 +39,7 @@ export function useInsights() {
 
   useEffect(() => {
     void loadInsights();
-  }, [loadInsights]);
+  }, [loadInsights, refreshKey]);
 
   // Reload insights when screen is focused
   useFocusEffect(

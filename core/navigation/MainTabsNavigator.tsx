@@ -6,6 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
+import { Mascot } from '@/core/components/Mascot';
 import type { MainTabParamList, RootStackParamList } from '@/core/navigation/types';
 import { palette } from '@/core/theme/palette';
 import { useResolvedColorScheme } from '@/core/theme/useThemeSync';
@@ -130,7 +131,9 @@ function AppTabBar({ state, navigation, onOpenAssistant }: AppTabBarProps) {
               'h-full w-full items-center justify-center rounded-full',
               pressed && 'opacity-85',
             )}>
-            <Ionicons name="sparkles" size={24} color={palette.light.card} />
+            <View className="h-10 w-10 items-center justify-center rounded-full bg-white">
+              <Mascot pose="wave" size={36} animated={false} />
+            </View>
           </View>
         )}
       </Pressable>

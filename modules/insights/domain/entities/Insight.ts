@@ -25,6 +25,11 @@ export interface WeeklyTrend {
   totalSpent: number;
 }
 
+export interface AchievementProgress {
+  current: number;
+  total: number;
+}
+
 export interface Achievement {
   id: string;
   title: string;
@@ -32,6 +37,7 @@ export interface Achievement {
   icon: string;
   unlocked: boolean;
   unlockedAt?: string;
+  progress?: AchievementProgress;
 }
 
 export interface Insight {

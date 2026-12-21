@@ -1,3 +1,4 @@
+import { haptics } from '@/core/utils/haptics';
 import { FocusSessionRepositoryImpl } from '@/modules/dashboard/data/repositories/FocusSessionRepositoryImpl';
 import type { FocusSession } from '@/modules/dashboard/domain/entities/FocusSession';
 import { getElapsedTime, getRemainingTime } from '@/modules/dashboard/domain/entities/FocusSession';
@@ -110,13 +111,13 @@ export function useFocusSession() {
 
   const playCompletionFeedback = async () => {
     // Heavy impact for strong vibration
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    await haptics.impact(Haptics.ImpactFeedbackStyle.Heavy);
     // Wait a bit then another impact
     await new Promise(resolve => setTimeout(resolve, 100));
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    await haptics.impact(Haptics.ImpactFeedbackStyle.Heavy);
     // Success notification pattern
-    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    
+    await haptics.success();
+
     setShowCompletionAlert(true);
   };
 

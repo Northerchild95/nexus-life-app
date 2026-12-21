@@ -9,6 +9,7 @@ import {
 import { registerScreenRefresher } from '@/core/state/screenRefresh';
 import { palette } from '@/core/theme/palette';
 import { useResolvedColorScheme } from '@/core/theme/useThemeSync';
+import { haptics } from '@/core/utils/haptics';
 import {
     DailySummary,
     FocusCard,
@@ -28,7 +29,7 @@ import { useHabitActions } from '@/modules/habits/presentation/hooks/useHabitAct
 import { CreateTaskModal, EditTaskModal } from '@/modules/tasks/presentation/components';
 import { useTaskActions } from '@/modules/tasks/presentation/hooks/useTaskActions';
 import { useAudioPlayer } from 'expo-audio';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Text, View } from 'react-native';
 
@@ -55,10 +56,17 @@ export function DashboardScreen() {
   const pauseAudioPlayer = useAudioPlayer(require('@/assets/sounds/pause.mp3'));
   const isDark = useResolvedColorScheme() === 'dark';
   const { error, isError, isLoading, refresh, summary } = useDashboardSummary();
+  const [insightsVersion, setInsightsVersion] = useState(0);
+
+  // Refresca el resumen y las lecturas derivadas tras mutar datos en Inicio.
+  const refreshAll = useCallback(() => {
+    refresh();
+    setInsightsVersion((version) => version + 1);
+  }, [refresh]);
 
   // The assistant calls this after saving a task/expense, just like the
   // onSuccess prop of the create modals below.
-  useEffect(() => registerScreenRefresher(refresh), [refresh]);
+  useEffect(() => registerScreenRefresher(refreshAll), [refreshAll]);
 
   // Highest-priority pending task becomes today's focus (same order as the web hero).
   const focusTask = useMemo(() => {
@@ -95,12 +103,15 @@ export function DashboardScreen() {
     closeCompletionAlert,
   } = useFocusSession();
 
-  const handleCompleteTask = async (id: string) => {
+  const handleCompleteTask = async (id: string): Promise<boolean> => {
     try {
       await completeTask(id);
-      refresh();
+      void haptics.success();
+      refreshAll();
+      return true;
     } catch (error) {
       console.error('Error completing task:', error);
+      return false;
     }
   };
 
@@ -114,7 +125,7 @@ export function DashboardScreen() {
     
     try {
       await deleteTask(taskToDelete);
-      refresh();
+      refreshAll();
       setIsDeleteDialogVisible(false);
       setTaskToDelete(null);
     } catch (error) {
@@ -137,12 +148,15 @@ export function DashboardScreen() {
     setTaskToEditId(null);
   };
 
-  const handleCompleteHabit = async (id: string) => {
+  const handleCompleteHabit = async (id: string): Promise<boolean> => {
     try {
       await completeHabit(id);
-      refresh();
+      void haptics.success();
+      refreshAll();
+      return true;
     } catch (error) {
       console.error('Error completing habit:', error);
+      return false;
     }
   };
 
@@ -156,7 +170,7 @@ export function DashboardScreen() {
     
     try {
       await deleteHabit(habitToDelete);
-      refresh();
+      refreshAll();
       setIsDeleteHabitDialogVisible(false);
       setHabitToDelete(null);
     } catch (error) {
@@ -189,7 +203,7 @@ export function DashboardScreen() {
 
     try {
       await deleteExpense(expenseToDelete);
-      refresh();
+      refreshAll();
       setIsDeleteExpenseDialogVisible(false);
       setExpenseToDelete(null);
     } catch (error) {
@@ -248,13 +262,19 @@ export function DashboardScreen() {
   const handleCompleteFocus = async () => {
     try {
       await completeSession();
+      // La celebración (Roboto + dial completado) vive dentro del Modo
+      // Enfoque; el diálogo de FocusAlert duplicaría el mensaje.
+      closeCompletionAlert();
       // Play sound
       triggerSound();
-      // Close modal after a short delay to show completion
+      // Close modal after the celebration animation. El feedback háptico
+      // marca el aviso un poco más tarde; lo descartamos para no mostrar el
+      // diálogo duplicado al volver a Inicio.
       setTimeout(() => {
+        closeCompletionAlert();
         setIsFocusModeVisible(false);
-        refresh();
-      }, 1500);
+        refreshAll();
+      }, 1900);
     } catch (error) {
       console.error('Error completing focus session:', error);
     }
@@ -339,13 +359,13 @@ export function DashboardScreen() {
             onCreateHabit={() => setIsCreateHabitModalVisible(true)}
             onCreateExpense={() => setIsCreateExpenseModalVisible(true)}
           />
-          <InsightsPanel />
+          <InsightsPanel refreshKey={insightsVersion} />
         </ScreenContainer>
       </View>
         <CreateTaskModal
           visible={isCreateTaskModalVisible}
           onClose={() => setIsCreateTaskModalVisible(false)}
-          onSuccess={refresh}
+          onSuccess={refreshAll}
         />
         <ConfirmDialog
           visible={isDeleteDialogVisible}
@@ -361,18 +381,18 @@ export function DashboardScreen() {
           visible={isEditTaskModalVisible}
           taskId={taskToEditId}
           onClose={closeEditModal}
-          onSuccess={refresh}
+          onSuccess={refreshAll}
         />
         <CreateHabitModal
           visible={isCreateHabitModalVisible}
           onClose={() => setIsCreateHabitModalVisible(false)}
-          onSuccess={refresh}
+          onSuccess={refreshAll}
         />
         <EditHabitModal
           visible={isEditHabitModalVisible}
           habitId={habitToEditId}
           onClose={closeEditHabitModal}
-          onSuccess={refresh}
+          onSuccess={refreshAll}
         />
         <ConfirmDialog
           visible={isDeleteHabitDialogVisible}
@@ -387,13 +407,13 @@ export function DashboardScreen() {
         <CreateExpenseModal
           visible={isCreateExpenseModalVisible}
           onClose={() => setIsCreateExpenseModalVisible(false)}
-          onSuccess={refresh}
+          onSuccess={refreshAll}
         />
         <EditExpenseModal
           visible={isEditExpenseModalVisible}
           expenseId={expenseToEditId}
           onClose={closeEditExpenseModal}
-          onSuccess={refresh}
+          onSuccess={refreshAll}
         />
         <ConfirmDialog
           visible={isDeleteExpenseDialogVisible}
@@ -418,7 +438,7 @@ export function DashboardScreen() {
         pauseAudioPlayer={pauseAudioPlayer}
       />
       <FocusAlert
-        visible={showCompletionAlert}
+        visible={showCompletionAlert && !isFocusModeVisible}
         title={t('dashboard.focus.completedTitle')}
         message={t('dashboard.focus.completedMessage')}
         onConfirm={closeCompletionAlert}
